@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity, Image, Linking, ActivityIndicator } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import { neutrals, duelHues } from "@nmao/design-tokens";
-import { storeProductsNear, storeSponsors, sponsorClick, type StoreProduct } from "../lib/sponsor";
+import { storeProductsNear, storeSponsors, sponsorClick, logoBanners, sponsorSpotlight,
+  type StoreProduct, type LogoBanner, type SponsorSpotlight } from "../lib/sponsor";
 import { mySchoolId } from "../lib/teams";
 
 // =====================================================================
@@ -38,6 +39,8 @@ type Storefront = {
   website?: string | null;
   house?: boolean;
   local?: boolean;       // Phase C — true when the sponsor is local to the viewer's team
+  featured?: boolean;    // store_featured — pinned to the top
+  hasSpotlight?: boolean;// sponsor_spotlight — a brand-story page to open
   products: Product[];
 };
 
@@ -68,14 +71,16 @@ function toProduct(p: StoreProduct, i: number): Product {
 
 export default function Merch(_props: { session: Session | null; onAuth: () => void }) {
   const [stores, setStores] = useState<Storefront[]>([HOUSE]);
+  const [banners, setBanners] = useState<LogoBanner[]>([]);
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [spotlight, setSpotlight] = useState<SponsorSpotlight | null>(null);
 
   useEffect(() => {
     let alive = true;
     (async () => {
       const schoolId = await mySchoolId();
-      const [sponsors, products] = await Promise.all([storeSponsors(), storeProductsNear(schoolId)]);
+      const [sponsors, products, bnrs] = await Promise.all([storeSponsors(), storeProductsNear(schoolId), logoBanners()]);
       if (!alive) return;
 
       const bySponsor: Record<string, StoreProduct[]> = {};
@@ -95,20 +100,35 @@ export default function Merch(_props: { session: Session | null; onAuth: () => v
           logoUrl: prof?.logoUrl ?? first?.sponsorLogo ?? undefined,
           accent: ACCENTS[i % ACCENTS.length],
           local: ps.some((p) => p.nearTeam),
+          featured: prof?.featured ?? false,
+          hasSpotlight: prof?.hasSpotlight ?? false,
           products: ps.map(toProduct),
         };
       });
 
-      // Local shops first within the sponsor list.
-      sponsorStores.sort((a, b) => Number(b.local) - Number(a.local));
+      // Featured first, then local, then alphabetical.
+      sponsorStores.sort((a, b) =>
+        Number(b.featured) - Number(a.featured) ||
+        Number(b.local) - Number(a.local) ||
+        a.name.localeCompare(b.name));
 
       setStores([HOUSE, ...sponsorStores]);
+      setBanners(bnrs);
       setLoading(false);
     })();
     return () => { alive = false; };
   }, []);
 
   const open = openId ? stores.find((s) => s.id === openId) ?? null : null;
+
+  // Fetch the brand-story page when opening a sponsor that has one.
+  useEffect(() => {
+    setSpotlight(null);
+    if (!open || open.house || !open.hasSpotlight) return;
+    let alive = true;
+    sponsorSpotlight(open.id).then((s) => { if (alive) setSpotlight(s); });
+    return () => { alive = false; };
+  }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function openProduct(p: Product) {
     // Only track real sponsor products (UUID ids); house-store ids are literals.
@@ -134,6 +154,8 @@ export default function Merch(_props: { session: Session | null; onAuth: () => v
             {open.tagline ? <Text style={{ color: neutrals.muted, fontSize: 13 }} numberOfLines={2}>{open.tagline}</Text> : null}
           </View>
         </View>
+
+        {spotlight ? <SpotlightBlock spotlight={spotlight} accent={open.accent} /> : null}
 
         {open.products.length ? (
           <Grid products={open.products} onOpen={openProduct} />
@@ -166,6 +188,8 @@ export default function Merch(_props: { session: Session | null; onAuth: () => v
           Rep the arena. Every purchase helps keep dueling free.
         </Text>
       </View>
+
+      {banners.length ? <LogoBannerStrip banners={banners} /> : null}
 
       {house ? (
         <Section label="QUICK SELLS" accent={duelHues.gold.hi} onMore={() => setOpenId(house.id)}>
@@ -215,8 +239,9 @@ function StoreRow({ store, onOpen }: { store: Storefront; onOpen: () => void }) 
     >
       <Logo store={store} size={48} />
       <View style={{ flex: 1, gap: 3 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <Text style={{ color: neutrals.text, fontWeight: "800", fontSize: 15 }} numberOfLines={1}>{store.name}</Text>
+          {store.featured ? <FeaturedBadge /> : null}
           {store.local ? <LocalBadge /> : null}
         </View>
         {store.tagline ? <Text style={{ color: neutrals.muted, fontSize: 12 }} numberOfLines={1}>{store.tagline}</Text> : null}
@@ -239,6 +264,85 @@ function LocalBadge() {
   return (
     <View style={{ borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: duelHues.azure.shadow + "44", borderWidth: 1, borderColor: duelHues.azure.shadow }}>
       <Text style={{ color: duelHues.azure.hi, fontSize: 10, fontWeight: "800", letterSpacing: 0.5 }}>NEAR YOUR TEAM</Text>
+    </View>
+  );
+}
+
+// store_featured — a pinned sponsor.
+function FeaturedBadge() {
+  return (
+    <View style={{ borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: duelHues.gold.shadow + "44", borderWidth: 1, borderColor: duelHues.gold.shadow }}>
+      <Text style={{ color: duelHues.gold.hi, fontSize: 10, fontWeight: "800", letterSpacing: 0.5 }}>★ FEATURED</Text>
+    </View>
+  );
+}
+
+// logo_banner — a horizontal strip of sponsor logos (tap → their site).
+function LogoBannerStrip({ banners }: { banners: LogoBanner[] }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={{ color: neutrals.muted2, fontSize: 10, fontWeight: "800", letterSpacing: 1 }}>OUR SPONSORS</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 8 }}>
+        {banners.map((b) => (
+          <TouchableOpacity
+            key={b.id}
+            activeOpacity={0.8}
+            disabled={!b.website}
+            onPress={() => b.website && Linking.openURL(b.website).catch(() => {})}
+            style={{ width: 92, height: 56, borderRadius: 12, backgroundColor: neutrals.surface, borderWidth: 1, borderColor: neutrals.border, alignItems: "center", justifyContent: "center", overflow: "hidden", padding: 8 }}
+          >
+            {b.logoUrl ? (
+              <Image source={{ uri: b.logoUrl }} style={{ width: "100%", height: "100%" }} resizeMode="contain" />
+            ) : (
+              <Text style={{ color: neutrals.muted, fontSize: 11, fontWeight: "700", textAlign: "center" }} numberOfLines={2}>{b.name}</Text>
+            )}
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+// sponsor_spotlight (+ discount_code) — brand-story: bio, gallery, links, promo.
+function SpotlightBlock({ spotlight: s, accent }: { spotlight: SponsorSpotlight; accent: string }) {
+  return (
+    <View style={{ gap: 14 }}>
+      {s.bio ? (
+        <Text style={{ color: neutrals.muted, fontSize: 14, lineHeight: 21 }}>{s.bio}</Text>
+      ) : null}
+
+      {s.gallery.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 8 }}>
+          {s.gallery.map((uri, i) => (
+            <Image key={i} source={{ uri }} style={{ width: 220, height: 132, borderRadius: 12, backgroundColor: neutrals.surface2 }} resizeMode="cover" />
+          ))}
+        </ScrollView>
+      ) : null}
+
+      {s.promoCode ? (
+        <View style={{ borderRadius: 14, borderWidth: 1, borderColor: accent + "66", backgroundColor: accent + "14", padding: 14, gap: 6 }}>
+          <Text style={{ color: neutrals.muted2, fontSize: 10, fontWeight: "800", letterSpacing: 1 }}>MEMBER OFFER</Text>
+          {s.promoBlurb ? <Text style={{ color: neutrals.text, fontSize: 13, lineHeight: 19 }}>{s.promoBlurb}</Text> : null}
+          <View style={{ alignSelf: "flex-start", borderRadius: 8, borderWidth: 1, borderStyle: "dashed", borderColor: accent, paddingHorizontal: 12, paddingVertical: 6, marginTop: 2 }}>
+            <Text style={{ color: accent, fontSize: 15, fontWeight: "900", letterSpacing: 1 }}>{s.promoCode}</Text>
+          </View>
+        </View>
+      ) : null}
+
+      {s.links.length ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {s.links.map((l, i) => (
+            <TouchableOpacity
+              key={i}
+              activeOpacity={0.8}
+              onPress={() => Linking.openURL(l.url).catch(() => {})}
+              style={{ borderRadius: 999, borderWidth: 1, borderColor: neutrals.border, backgroundColor: neutrals.surface, paddingHorizontal: 14, paddingVertical: 8 }}
+            >
+              <Text style={{ color: duelHues.azure.hi, fontSize: 12, fontWeight: "700" }}>{l.label || l.url} ›</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }

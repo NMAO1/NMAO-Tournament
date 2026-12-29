@@ -52,6 +52,8 @@ export async function storeProductsNear(schoolId: string | null): Promise<StoreP
 
 // A sponsor's public profile (Phase B — sponsor_spotlight). Lets the directory
 // show tagline/website and surface sponsors even with zero products.
+// `featured` (store_featured) pins the sponsor to the top; `hasSpotlight`
+// (sponsor_spotlight) means a brand-story page is worth opening.
 export type StoreSponsor = {
   id: string;
   name: string;
@@ -59,6 +61,8 @@ export type StoreSponsor = {
   tagline: string | null;
   website: string | null;
   productCount: number;
+  featured: boolean;
+  hasSpotlight: boolean;
 };
 
 export async function storeSponsors(): Promise<StoreSponsor[]> {
@@ -68,7 +72,49 @@ export async function storeSponsors(): Promise<StoreSponsor[]> {
   return (data as any[]).map((s) => ({
     id: s.id, name: s.name, logoUrl: s.logo_url ?? null, tagline: s.tagline ?? null,
     website: s.website ?? null, productCount: Number(s.product_count ?? 0),
+    featured: !!s.featured, hasSpotlight: !!s.has_spotlight,
   }));
+}
+
+// ---- Logo banner (logo_banner) ---------------------------------------
+// Sponsors entitled to a logo-strip placement (Store home / header).
+export type LogoBanner = { id: string; name: string; logoUrl: string | null; website: string | null };
+
+export async function logoBanners(): Promise<LogoBanner[]> {
+  const { data, error } = await supabase.rpc("logo_banners");
+  if (error || !data) return [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data as any[]).map((s) => ({ id: s.id, name: s.name, logoUrl: s.logo_url ?? null, website: s.website ?? null }));
+}
+
+// ---- Spotlight brand-story page (sponsor_spotlight + discount_code) ---
+export type SponsorSpotlight = {
+  id: string;
+  name: string;
+  logoUrl: string | null;
+  tagline: string | null;
+  website: string | null;
+  bio: string | null;
+  gallery: string[];
+  links: { label: string; url: string }[];
+  promoCode: string | null;
+  promoBlurb: string | null;
+  productCount: number;
+};
+
+export async function sponsorSpotlight(sponsorId: string): Promise<SponsorSpotlight | null> {
+  const { data, error } = await supabase.rpc("sponsor_spotlight", { p_sponsor: sponsorId });
+  if (error || !data) return null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const d = data as any;
+  return {
+    id: d.id, name: d.name, logoUrl: d.logo_url ?? null, tagline: d.tagline ?? null, website: d.website ?? null,
+    bio: d.bio ?? null,
+    gallery: Array.isArray(d.gallery) ? d.gallery : [],
+    links: Array.isArray(d.links) ? d.links.filter((l: { url?: string }) => l && l.url) : [],
+    promoCode: d.promo_code ?? null, promoBlurb: d.promo_blurb ?? null,
+    productCount: Number(d.product_count ?? 0),
+  };
 }
 
 // Fire-and-forget click tracking (store product tap or ad "Learn more").

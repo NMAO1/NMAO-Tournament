@@ -4,6 +4,7 @@ import { Image, Linking } from "react-native";
 import { neutrals, duelHues, status } from "@nmao/design-tokens";
 import { duelReveal, type DuelVerdict, type RevealSide } from "../lib/reveal";
 import { revealSponsor, type RevealSponsor } from "../lib/sponsor";
+import { titleSponsorEvent, type TitleSponsor } from "../lib/titles";
 
 // ============================================================
 // The duel Reveal — a modal reached from a settled duel (NOT a tab). It unveils
@@ -81,6 +82,9 @@ function Verdict({ verdict: v, onClose }: { verdict: DuelVerdict; onClose: () =>
   // End-card sponsor (reveal_sponsor) — the reveal's bookend placement.
   const [sponsor, setSponsor] = useState<RevealSponsor | null>(null);
   useEffect(() => { let a = true; revealSponsor().then((s) => { if (a) setSponsor(s); }); return () => { a = false; }; }, []);
+  // Title sponsor for this event ("<Event>, presented by ___").
+  const [title, setTitle] = useState<TitleSponsor | null>(null);
+  useEffect(() => { let a = true; if (v.type) titleSponsorEvent(v.type).then((t) => { if (a) setTitle(t); }); return () => { a = false; }; }, [v.type]);
   const pop = useRef(new Animated.Value(0)).current;
   const glow = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -105,6 +109,11 @@ function Verdict({ verdict: v, onClose }: { verdict: DuelVerdict; onClose: () =>
         <Text style={{ color: duelHues.gold.hi, fontSize: 10, letterSpacing: 3, textTransform: "uppercase", marginTop: 4 }}>
           The Verdict{v.type ? ` · ${v.type}` : ""}
         </Text>
+        {title ? (
+          <Text style={{ color: neutrals.muted, fontSize: 10, letterSpacing: 1, textTransform: "uppercase", marginTop: 4 }}>
+            presented by <Text style={{ color: duelHues.gold.hi, fontWeight: "800" }}>{title.companyName}</Text>
+          </Text>
+        ) : null}
 
         {/* Face-off — the two competitors, crowd colors, VS between them */}
         <View style={{ flexDirection: "row", alignItems: "flex-start", marginTop: 20, alignSelf: "stretch" }}>

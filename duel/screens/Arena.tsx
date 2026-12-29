@@ -6,6 +6,7 @@ import type { Choice, QueueDuel } from "../lib/duel";
 import { spectatorQueue, castVoteAsVoter } from "../lib/duel";
 import { sponsorFramesFor } from "../lib/frames";
 import { duelSponsor, type Sponsor } from "../lib/sponsor";
+import { titleSponsorSeason, type TitleSponsor } from "../lib/titles";
 import { mockDuels } from "../lib/mockDuels";
 import VoteCard from "../components/VoteCard";
 import SponsorAd from "../components/SponsorAd";
@@ -24,6 +25,14 @@ export default function Arena({ session, onAuth }: { session: Session | null; on
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState("");
   const [ad, setAd] = useState<Sponsor | null>(null);
+  const [title, setTitle] = useState<TitleSponsor | null>(null);
+
+  // Who presents this season (title_sponsor). Null viewer → national title.
+  useEffect(() => {
+    let alive = true;
+    titleSponsorSeason(null).then((t) => { if (alive) setTitle(t); });
+    return () => { alive = false; };
+  }, []);
 
   // Prefetch one targeted sponsor for the interstitial — once per session.
   useEffect(() => {
@@ -71,6 +80,14 @@ export default function Arena({ session, onAuth }: { session: Session | null; on
       <Text style={{ color: neutrals.muted, fontSize: 14, lineHeight: 20 }}>
         The crowd decides every duel. Watch both sides, then call it.
       </Text>
+
+      {title ? (
+        <View style={{ alignSelf: "flex-start", borderRadius: 999, borderWidth: 1, borderColor: duelHues.gold.shadow, backgroundColor: duelHues.gold.shadow + "22", paddingHorizontal: 12, paddingVertical: 6 }}>
+          <Text style={{ color: duelHues.gold.hi, fontSize: 11, fontWeight: "800", letterSpacing: 0.3 }}>
+            ✦ This season presented by {title.companyName}
+          </Text>
+        </View>
+      ) : null}
 
       {session && loading ? (
         <View style={{ padding: 28, alignItems: "center" }}><ActivityIndicator color={duelHues.gold.base} /></View>
