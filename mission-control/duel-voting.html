@@ -63,6 +63,8 @@
   .pill.no_contest{background:rgba(224,112,112,.10);color:#E9A0A0;border-color:#4a2b2b}
   .flag{font-size:10px;font-weight:700;color:#E9A0A0;margin-left:6px}
   .flag.ext{color:var(--gold-soft)}
+  .flag.warn{color:#f0b86b}
+  .flag.soft{color:var(--muted2);font-weight:600}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 16px;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:560px;z-index:80}
   .toast.err{border-color:#4a2b2b;color:#E9A0A0} .toast.ok{border-color:#2b4a3a;color:#a9f0c1}
   .muted{color:var(--muted)} .muted2{color:var(--muted2)}
@@ -174,10 +176,14 @@ function bar(c,o){
 function flags(d){
   const t=d.total, lead=Math.max(d.challenger_votes,d.opponent_votes), lop = t>=6 && lead/t>=0.85;
   const low = d.status!=='voting' && t<6;
+  const uw = +d.unwatched||0, pk = +d.peak_minute||0;
+  const burst = pk>=10 && t>0 && pk/t>=0.5;   // ≥10 votes in one minute AND ≥half the total
   let s='';
   if(d.extended) s+=`<span class="flag ext" title="auto-extended under the vote minimum">⧗ extended</span>`;
   if(lop) s+=`<span class="flag" title="one side has ≥85% of the vote">⚑ lopsided</span>`;
   if(low) s+=`<span class="flag" title="resolved under 6 votes">⚑ low turnout</span>`;
+  if(burst) s+=`<span class="flag warn" title="${pk} votes landed in a single minute — possible coordinated / automated voting">⚑ burst ${pk}/min</span>`;
+  if(uw>0) s+=`<span class="flag soft" title="votes recorded without watch-to-vote confirmation">⚑ ${uw} unwatched</span>`;
   return s;
 }
 let GATE=false;
