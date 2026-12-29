@@ -54,7 +54,14 @@ Dueliverse now renders every placement offering that has a consumer surface:
 - **sponsored_prize** — "Your prizes" + Claim in Profile (`my_prizes`/`claim_prize`, pre-existing; fulfillment → dojo).
 - Migrations `…270000` (RPCs/cols + `admin_set_sponsor_spotlight` + `admin_set_store_featured` + live flips), `…280000` (`admin_sponsor_spotlight` staff read); MC editor in `sponsors.html`. Libs `duel/lib/{titles,prizes}.ts`, `duel/components/PrizeList.tsx`.
 - Demo seeds `…290000`/`…300000` populate "Summit Pro Gear" (spotlight/promo/featured/logo/title/prize). Verified in sim: featured pin, spotlight page, DUEL15 chip, logo strip, season banner, prize claim round-trip.
-- **NOT built (no clean in-app surface):** `sponsored_challenge` (ties to the badge engine — its own slice), `giveaway_sampling` / `newsletter_placement` (fulfillment/marketing ops, not an app render).
+- **Also built (Phase G):** `sponsored_challenge` (real-stat progress → badge/prize on completion), `giveaway_sampling` (first-come sampling → dojo), `newsletter_placement` (ops content pipeline, no app surface). See the Phase G log.
+
+## Build log — Phase G: challenge / giveaway / newsletter (2026-12-29, tsc green, DEPLOYED + VERIFIED)
+The three remaining offerings — the last ones that had no render surface — are built:
+- **sponsored_challenge** — a sponsor-branded goal ("win 3 duels this season"). `nmao.challenge_metric(comp,metric,window)` computes progress from the REAL stats (duel_ratings / voter_stats cumulative; season/month windows count duels / duel_votes since the window start; win_streak = best_streak). `public.my_sponsor_challenges(competitor)` returns active challenges with progress and, when progress ≥ target, records completion and grants the reward — a badge via the existing `nmao.award_badge` engine and/or a sponsored prize (`prize_awards` → dojo) — idempotently. Profile `ChallengeList` shows progress bars + a green "✓ Done / Earned: …" state. Staff: `admin_upsert_sponsor_challenge` / `admin_list_sponsor_challenges`.
+- **giveaway_sampling** — `sponsor_giveaways` + `giveaway_entries`; `open_giveaways` / `enter_giveaway` (race-safe stock grab, dojo routing, one per competitor) / `my_giveaway_entries`; staff `admin_upsert_giveaway` / `admin_list_giveaways` / `admin_fulfil_giveaway_entry`. Profile `GiveawayList` (Enter → "Entered — ships to your dojo").
+- **newsletter_placement** — ops only, no app render: content on the entitlement config; `newsletter_placements()` (service_role + staff) feeds the email job; staff `admin_set_newsletter_placement` / `admin_newsletter_placement` / `admin_list_newsletter_placements`.
+- Migrations `…310000` (giveaways), `…320000` (newsletter), `…330000` (challenges), `…340000` (demo seed on Summit Pro Gear). MC `sponsors.html` gained three subcards. Sim-verified as Ava: challenge "✓ Done" + a live "1/5 duel wins" bar, giveaway Enter round-trip.
 
 ## 1. Actors & surfaces
 - **Sponsor (brand)** — self-serve sign-up at `web/app/sponsor/page.tsx` (+ `/return`);
@@ -90,9 +97,10 @@ Dueliverse now renders every placement offering that has a consumer surface:
 | `sponsor_spotlight` (live) | Brand-story page (bio/gallery/links) | ❌ | ✅ sponsor_spotlight(), Merch |
 | `title_sponsor` (live) | Season banner (Arena) + Reveal header | 🟡 render TBD | ✅ title_sponsor_season/event |
 | `sponsored_prize` (live) | "Your prizes" + Claim (Profile) | 🟡 render TBD | ✅ my_prizes/claim_prize |
-| `sponsored_challenge` | Branded badge/goal | ❌ | ❌ |
+| `sponsored_challenge` (live) | Progress bars → badge/prize on completion (Profile) | 🟡 render TBD | ✅ my_sponsor_challenges, ChallengeList |
 | `discount_code` (live) | "MEMBER OFFER" promo chip on spotlight | ❌ | ✅ sponsor_spotlight() promo |
-| `giveaway_sampling` / `newsletter_placement` | audience/ops (no in-app surface) | ❌ | ❌ ops-only |
+| `giveaway_sampling` (live) | First-come product sampling → dojo (Profile) | ❌ | ✅ open/enter_giveaway, GiveawayList |
+| `newsletter_placement` (live) | Headline/blurb/CTA in the newsletter (ops, no app render) | ❌ | ✅ newsletter_placements() — email job + staff |
 
 ## 3. Gap analysis + phased build plan (lean: Brad+Claude)
 
