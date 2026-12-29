@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity, Modal, ActivityIndicator } from "react-native";
 import type { Session } from "@supabase/supabase-js";
-import { neutrals, hues, status as statusColors } from "@nmao/design-tokens";
+import { neutrals, duelHues, status as statusColors } from "@nmao/design-tokens";
 import { myDuelResults, type DuelResult } from "../lib/duel";
 import { myCompetitors } from "../lib/teams";
 import Reveal from "./Reveal";
@@ -33,7 +33,7 @@ export default function MyDuels({ session, onAuth }: { session: Session | null; 
 
   return (
     <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
-      <TouchableOpacity style={{ backgroundColor: hues.ruby.base, borderRadius: 12, padding: 16, alignItems: "center" }}>
+      <TouchableOpacity style={{ backgroundColor: duelHues.crimson.base, borderRadius: 12, padding: 16, alignItems: "center" }}>
         <Text style={{ color: "#fff", fontWeight: "900", fontSize: 15 }}>⚔️  Enter a duel</Text>
       </TouchableOpacity>
       <Text style={{ color: neutrals.muted2, fontSize: 11, fontStyle: "italic", textAlign: "center" }}>
@@ -51,7 +51,7 @@ export default function MyDuels({ session, onAuth }: { session: Session | null; 
           <Text style={{ color: neutrals.muted2, fontSize: 12 }}>Your settled duels will appear here.</Text>
         </View>
       ) : loading ? (
-        <View style={{ padding: 16, alignItems: "center" }}><ActivityIndicator color={hues.gold.base} /></View>
+        <View style={{ padding: 16, alignItems: "center" }}><ActivityIndicator color={duelHues.gold.base} /></View>
       ) : results && results.length ? (
         <View style={{ gap: 8 }}>
           {results.map((r) => (
@@ -61,7 +61,7 @@ export default function MyDuels({ session, onAuth }: { session: Session | null; 
                 <ResultBadge result={r.result} />
                 <Text style={{ color: neutrals.muted, fontSize: 12 }}>{formatWhen(r.created_at)}</Text>
               </View>
-              <Text style={{ color: hues.gold.hi, fontSize: 12, fontWeight: "700" }}>Reveal ›</Text>
+              <Text style={{ color: duelHues.gold.hi, fontSize: 12, fontWeight: "700" }}>Reveal ›</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -73,7 +73,7 @@ export default function MyDuels({ session, onAuth }: { session: Session | null; 
 
       {!session ? (
         <TouchableOpacity onPress={onAuth} style={{ marginTop: 6, alignItems: "center" }}>
-          <Text style={{ color: hues.gold.hi, fontWeight: "700", fontSize: 13 }}>Sign in to compete</Text>
+          <Text style={{ color: duelHues.gold.hi, fontWeight: "700", fontSize: 13 }}>Sign in to compete</Text>
         </TouchableOpacity>
       ) : null}
 

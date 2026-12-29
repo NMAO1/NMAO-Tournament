@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity } from "react-native";
 import type { Session } from "@supabase/supabase-js";
-import { neutrals, hues } from "@nmao/design-tokens";
+import { neutrals, duelHues } from "@nmao/design-tokens";
 import { signOutUser } from "../lib/auth";
 import { myCompetitors, type MyCompetitor } from "../lib/teams";
 
@@ -31,16 +31,16 @@ export default function Profile({ session, onAuth, onBecome }: { session: Sessio
   return (
     <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
       <View style={{ flexDirection: "row", gap: 10 }}>
-        {stat("RATING", "—", hues.sapphire.hi)}
-        {stat("WIN STREAK", "—", hues.ruby.hi)}
-        {stat("CALLED IT", "—", hues.gold.hi)}
+        {stat("RATING", "—", duelHues.azure.hi)}
+        {stat("WIN STREAK", "—", duelHues.crimson.hi)}
+        {stat("CALLED IT", "—", duelHues.gold.hi)}
       </View>
 
       {/* Competitor status / become-a-competitor CTA (signed-in only) */}
       {session ? (
         comp ? (
           <View style={{ backgroundColor: neutrals.surface, borderRadius: 12, borderWidth: 1, borderColor: neutrals.border, padding: 16, gap: 4 }}>
-            <Text style={{ color: hues.emerald.hi, fontWeight: "800", fontSize: 13, letterSpacing: 0.5 }}>COMPETING AS</Text>
+            <Text style={{ color: duelHues.azure.hi, fontWeight: "800", fontSize: 13, letterSpacing: 0.5 }}>COMPETING AS</Text>
             <Text style={{ color: neutrals.text, fontWeight: "800", fontSize: 16 }}>{comp.first_name} {comp.last_name}</Text>
             <Text style={{ color: neutrals.muted2, fontSize: 12 }}>{comp.declared_rank || "Rank not set"}</Text>
           </View>
@@ -49,7 +49,7 @@ export default function Profile({ session, onAuth, onBecome }: { session: Sessio
             <Text style={{ color: neutrals.text, fontWeight: "800", fontSize: 15 }}>Ready to step into the Arena?</Text>
             <Text style={{ color: neutrals.muted, fontSize: 13, lineHeight: 19 }}>You're here as a voter. Become a competitor to challenge others and have the crowd vote on your duels.</Text>
             <TouchableOpacity onPress={onBecome} activeOpacity={0.85}
-              style={{ borderRadius: 12, paddingVertical: 13, alignItems: "center", backgroundColor: hues.gold.base }}>
+              style={{ borderRadius: 12, paddingVertical: 13, alignItems: "center", backgroundColor: duelHues.gold.base }}>
               <Text style={{ color: "#141210", fontWeight: "800", fontSize: 14 }}>Become a competitor</Text>
             </TouchableOpacity>
           </View>
@@ -70,12 +70,12 @@ export default function Profile({ session, onAuth, onBecome }: { session: Sessio
         <View style={{ gap: 6, marginTop: 4 }}>
           <Text style={{ color: neutrals.muted2, fontSize: 12, textAlign: "center" }}>Signed in as {session.user.email ?? "you"}</Text>
           <TouchableOpacity onPress={() => signOutUser()} style={{ padding: 12, alignItems: "center" }}>
-            <Text style={{ color: hues.ruby.hi, fontWeight: "700", fontSize: 13 }}>Sign out</Text>
+            <Text style={{ color: duelHues.crimson.hi, fontWeight: "700", fontSize: 13 }}>Sign out</Text>
           </TouchableOpacity>
         </View>
       ) : (
         <TouchableOpacity onPress={onAuth} activeOpacity={0.85}
-          style={{ marginTop: 4, borderRadius: 12, paddingVertical: 14, alignItems: "center", backgroundColor: hues.gold.base }}>
+          style={{ marginTop: 4, borderRadius: 12, paddingVertical: 14, alignItems: "center", backgroundColor: duelHues.gold.base }}>
           <Text style={{ color: "#141210", fontWeight: "800", fontSize: 15 }}>Create a free account · Sign in</Text>
         </TouchableOpacity>
       )}

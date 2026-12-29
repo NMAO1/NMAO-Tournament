@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator, ScrollView, Animated } from "react-native";
-import { neutrals, hues } from "@nmao/design-tokens";
+import { neutrals, duelHues, status } from "@nmao/design-tokens";
 import { duelReveal, type DuelVerdict, type RevealSide } from "../lib/reveal";
 
 // ============================================================
@@ -16,8 +16,8 @@ import { duelReveal, type DuelVerdict, type RevealSide } from "../lib/reveal";
 // ============================================================
 
 // The two sides wear the brand's two rally colors; the victor is crowned in gold.
-const CHALLENGER_HUE = hues.sapphire;
-const OPPONENT_HUE = hues.ruby;
+const CHALLENGER_HUE = duelHues.crimson;
+const OPPONENT_HUE = duelHues.azure;
 
 export default function Reveal({ duelId, onClose }: { duelId: string; onClose: () => void }) {
   const [verdict, setVerdict] = useState<DuelVerdict | null>(null);
@@ -52,7 +52,7 @@ export default function Reveal({ duelId, onClose }: { duelId: string; onClose: (
     return (
       <Shell onClose={onClose}>
         <Center>
-          <ActivityIndicator color={hues.gold.base} />
+          <ActivityIndicator color={duelHues.gold.base} />
           <Text style={{ color: neutrals.muted, fontSize: 12, letterSpacing: 2, textTransform: "uppercase", marginTop: 14 }}>
             Tallying the verdict…
           </Text>
@@ -97,7 +97,7 @@ function Verdict({ verdict: v, onClose }: { verdict: DuelVerdict; onClose: () =>
   return (
     <Shell onClose={onClose}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 30, alignItems: "center" }}>
-        <Text style={{ color: hues.gold.hi, fontSize: 10, letterSpacing: 3, textTransform: "uppercase", marginTop: 4 }}>
+        <Text style={{ color: duelHues.gold.hi, fontSize: 10, letterSpacing: 3, textTransform: "uppercase", marginTop: 4 }}>
           The Verdict{v.type ? ` · ${v.type}` : ""}
         </Text>
 
@@ -119,7 +119,7 @@ function Verdict({ verdict: v, onClose }: { verdict: DuelVerdict; onClose: () =>
               {winnerSide ? (
                 <Animated.View
                   pointerEvents="none"
-                  style={{ position: "absolute", width: 110, height: 110, borderRadius: 55, backgroundColor: hues.gold.base, opacity: glowOp, transform: [{ scale: glowScale }] }}
+                  style={{ position: "absolute", width: 110, height: 110, borderRadius: 55, backgroundColor: duelHues.gold.base, opacity: glowOp, transform: [{ scale: glowScale }] }}
                 />
               ) : null}
               <Animated.Text style={{ fontSize: 40, opacity: pop, transform: [{ scale }] }}>
@@ -129,7 +129,7 @@ function Verdict({ verdict: v, onClose }: { verdict: DuelVerdict; onClose: () =>
                 <Text style={{ color: neutrals.text, fontSize: 23, fontWeight: "900", marginTop: 8, textAlign: "center" }}>
                   {winnerSide ? `${winnerSide.firstName || winnerSide.name} wins` : "Deadlock"}
                 </Text>
-                <Text style={{ color: hues.gold.hi, fontSize: 13, fontStyle: "italic", textAlign: "center", marginTop: 6, maxWidth: 280, lineHeight: 19 }}>
+                <Text style={{ color: duelHues.gold.hi, fontSize: 13, fontStyle: "italic", textAlign: "center", marginTop: 6, maxWidth: 280, lineHeight: 19 }}>
                   {winnerSide ? "The people have spoken." : "Too close to call — a rivalry worth settling."}
                 </Text>
               </Animated.View>
@@ -171,10 +171,10 @@ function Competitor({ side, hue, crowned }: { side: RevealSide; hue: { hi: strin
       <View
         style={{
           width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center",
-          backgroundColor: hue.shadow + "55", borderWidth: 2, borderColor: crowned ? hues.gold.base : hue.base,
+          backgroundColor: hue.shadow + "55", borderWidth: 2, borderColor: crowned ? duelHues.gold.base : hue.base,
         }}
       >
-        <Text style={{ color: crowned ? hues.gold.hi : hue.hi, fontSize: 24, fontWeight: "900" }}>
+        <Text style={{ color: crowned ? duelHues.gold.hi : hue.hi, fontSize: 24, fontWeight: "900" }}>
           {(side.firstName || side.name || "?").charAt(0).toUpperCase()}
         </Text>
       </View>
@@ -245,7 +245,7 @@ function RatingPill({ side, hue }: { side: RevealSide; hue: { hi: string; base: 
   const has = side.ratingBefore != null && side.ratingAfter != null;
   const delta = has ? (side.ratingAfter as number) - (side.ratingBefore as number) : 0;
   const up = delta >= 0;
-  const deltaHue = delta === 0 ? neutrals.muted : up ? hues.emerald : hues.ruby;
+  const deltaHue = delta === 0 ? neutrals.muted : up ? status.success : status.danger;
   return (
     <View style={{ flex: 1, backgroundColor: neutrals.surface, borderRadius: 12, borderWidth: 1, borderColor: neutrals.border, paddingVertical: 12, paddingHorizontal: 10, alignItems: "center" }}>
       <Text style={{ color: hue.hi, fontSize: 11, fontWeight: "800" }} numberOfLines={1}>{side.firstName || side.name}</Text>
@@ -256,8 +256,8 @@ function RatingPill({ side, hue }: { side: RevealSide; hue: { hi: string; base: 
             <Text style={{ color: neutrals.muted2, fontSize: 12 }}>→</Text>
             <Text style={{ color: neutrals.text, fontSize: 20, fontWeight: "900" }}>{side.ratingAfter}</Text>
           </View>
-          <View style={{ marginTop: 6, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, borderWidth: 1, borderColor: typeof deltaHue === "string" ? deltaHue : deltaHue.base, backgroundColor: (typeof deltaHue === "string" ? deltaHue : deltaHue.base) + "22" }}>
-            <Text style={{ color: typeof deltaHue === "string" ? deltaHue : deltaHue.hi, fontSize: 12, fontWeight: "800" }}>
+          <View style={{ marginTop: 6, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, borderWidth: 1, borderColor: deltaHue, backgroundColor: deltaHue + "22" }}>
+            <Text style={{ color: deltaHue, fontSize: 12, fontWeight: "800" }}>
               {delta === 0 ? "±0" : up ? `▲ +${delta}` : `▼ ${delta}`}
             </Text>
           </View>
@@ -293,7 +293,7 @@ function Center({ children }: { children: ReactNode }) {
 function Solid({ label, onPress, full }: { label: string; onPress: () => void; full?: boolean }) {
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.85} accessibilityRole="button"
-      style={{ alignSelf: full ? "stretch" : "center", minWidth: full ? undefined : 120, borderRadius: 12, paddingVertical: 14, paddingHorizontal: 22, alignItems: "center", backgroundColor: hues.gold.base }}>
+      style={{ alignSelf: full ? "stretch" : "center", minWidth: full ? undefined : 120, borderRadius: 12, paddingVertical: 14, paddingHorizontal: 22, alignItems: "center", backgroundColor: duelHues.gold.base }}>
       <Text style={{ color: "#141210", fontWeight: "800", fontSize: 15 }}>{label}</Text>
     </TouchableOpacity>
   );

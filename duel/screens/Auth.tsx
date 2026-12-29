@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
-import { neutrals, hues, status } from "@nmao/design-tokens";
+import { neutrals, duelHues, status } from "@nmao/design-tokens";
 import { signIn, signUp, sendReset } from "../lib/auth";
 
 // Voter-first auth. Defaults to "create account" and frames it around voting —
@@ -49,7 +49,7 @@ export default function Auth({ onClose }: { onClose: () => void }) {
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: neutrals.bg }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 26 }} keyboardShouldPersistTaps="handled">
         <View style={{ width: "100%", maxWidth: 640, alignSelf: "center" }}>
-          <View style={{ height: 4, width: 150, borderRadius: 99, alignSelf: "center", marginBottom: 18, backgroundColor: hues.gold.base }} />
+          <View style={{ height: 4, width: 150, borderRadius: 99, alignSelf: "center", marginBottom: 18, backgroundColor: duelHues.gold.base }} />
           <Text style={{ color: neutrals.text, fontSize: 28, fontWeight: "800", textAlign: "center" }}>
             {isUp ? "Join the crowd" : "Welcome back"}
           </Text>
@@ -73,7 +73,7 @@ export default function Auth({ onClose }: { onClose: () => void }) {
           ) : null}
 
           <TouchableOpacity onPress={submit} disabled={busy} activeOpacity={0.85}
-            style={{ marginTop: 22, borderRadius: 12, paddingVertical: 15, alignItems: "center", backgroundColor: hues.gold.base, opacity: busy ? 0.6 : 1 }}>
+            style={{ marginTop: 22, borderRadius: 12, paddingVertical: 15, alignItems: "center", backgroundColor: duelHues.gold.base, opacity: busy ? 0.6 : 1 }}>
             {busy ? <ActivityIndicator color="#141210" /> : <Text style={{ color: "#141210", fontWeight: "800", fontSize: 16 }}>{isUp ? "Create account" : "Sign in"}</Text>}
           </TouchableOpacity>
 

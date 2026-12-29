@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, ScrollView, SafeAreaView } from "react-native";
-import { neutrals, hues, status as statusColors } from "@nmao/design-tokens";
+import { neutrals, duelHues, status as statusColors } from "@nmao/design-tokens";
 import { becomeCompetitor, type BecomeResult } from "../lib/onboard";
 
 // Voter → competitor onboarding. A signed-in voter fills in their name, DOB,
@@ -37,7 +37,7 @@ export default function Onboard({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: neutrals.bg }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 18, borderBottomWidth: 1, borderBottomColor: neutrals.border }}>
-        <Text style={{ color: hues.gold.hi, fontWeight: "900", fontSize: 16, letterSpacing: 0.5 }}>Become a competitor</Text>
+        <Text style={{ color: duelHues.gold.hi, fontWeight: "900", fontSize: 16, letterSpacing: 0.5 }}>Become a competitor</Text>
         <TouchableOpacity onPress={onClose} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
           <Text style={{ color: neutrals.muted, fontSize: 22, fontWeight: "700" }}>×</Text>
         </TouchableOpacity>
@@ -69,7 +69,7 @@ export default function Onboard({
             <TextInput value={style} onChangeText={setStyle} placeholderTextColor={neutrals.muted2} placeholder="Discipline / style (e.g. Karate) — optional" style={input} />
 
             <TouchableOpacity onPress={submit} disabled={busy} activeOpacity={0.85}
-              style={{ borderRadius: 12, paddingVertical: 15, alignItems: "center", backgroundColor: hues.gold.base, opacity: busy ? 0.6 : 1, marginTop: 2 }}>
+              style={{ borderRadius: 12, paddingVertical: 15, alignItems: "center", backgroundColor: duelHues.gold.base, opacity: busy ? 0.6 : 1, marginTop: 2 }}>
               {busy ? <ActivityIndicator color="#141210" /> : <Text style={{ color: "#141210", fontWeight: "800", fontSize: 15 }}>Create my competitor profile</Text>}
             </TouchableOpacity>
 
@@ -85,7 +85,7 @@ function ResultCard({ result, onJoinTeam, onClose }: { result: BecomeResult; onJ
   if (result.isMinor) {
     return (
       <View style={{ gap: 14 }}>
-        <Banner hue={hues.amethyst.hi} title="Profile created 🛡️"
+        <Banner hue={duelHues.azure.hi} title="Profile created 🛡️"
           body="One more step before you can duel: a parent or guardian needs to give the OK. We'll add that step soon — until then you can watch and vote in the Arena." />
         <Primary label="Back to the Arena" onPress={onClose} />
       </View>
@@ -94,7 +94,7 @@ function ResultCard({ result, onJoinTeam, onClose }: { result: BecomeResult; onJ
   if (!result.hasSchool) {
     return (
       <View style={{ gap: 14 }}>
-        <Banner hue={hues.emerald.hi} title="You're a competitor ⚔️"
+        <Banner hue={duelHues.crimson.hi} title="You're a competitor ⚔️"
           body="To get matched for a duel, join your team. Your instructor approves the request, then you're ready to challenge." />
         <Primary label="Join my team" onPress={onJoinTeam} />
         <TouchableOpacity onPress={onClose} style={{ alignItems: "center", paddingVertical: 8 }}>
@@ -105,7 +105,7 @@ function ResultCard({ result, onJoinTeam, onClose }: { result: BecomeResult; onJ
   }
   return (
     <View style={{ gap: 14 }}>
-      <Banner hue={hues.gold.hi} title="You're ready to duel 🥋"
+      <Banner hue={duelHues.gold.hi} title="You're ready to duel 🥋"
         body="Your competitor profile is set up and your team is attached. Head to the Arena to request your first duel." />
       <Primary label="Done" onPress={onClose} />
     </View>
@@ -124,7 +124,7 @@ function Banner({ hue, title, body }: { hue: string; title: string; body: string
 function Primary({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.85}
-      style={{ borderRadius: 12, paddingVertical: 15, alignItems: "center", backgroundColor: hues.gold.base }}>
+      style={{ borderRadius: 12, paddingVertical: 15, alignItems: "center", backgroundColor: duelHues.gold.base }}>
       <Text style={{ color: "#141210", fontWeight: "800", fontSize: 15 }}>{label}</Text>
     </TouchableOpacity>
   );

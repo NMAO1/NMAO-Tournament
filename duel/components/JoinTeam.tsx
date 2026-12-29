@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from "react-native";
-import { neutrals, hues, status as statusColors } from "@nmao/design-tokens";
+import { neutrals, duelHues, status as statusColors } from "@nmao/design-tokens";
 import { joinByCode, searchTeam, revealTeamCode, type TeamMatch } from "../lib/teams";
 
 // Join-a-team flow for an existing competitor: enter the team's join code →
@@ -63,7 +63,7 @@ export default function JoinTeam({ competitorId, onJoined }: { competitorId: str
 
   return (
     <View style={{ backgroundColor: neutrals.surface, borderRadius: 14, borderWidth: 1, borderColor: neutrals.border, padding: 16, gap: 12 }}>
-      <Text style={{ color: hues.emerald.hi, fontWeight: "900", fontSize: 15 }}>Join your team</Text>
+      <Text style={{ color: duelHues.azure.hi, fontWeight: "900", fontSize: 15 }}>Join your team</Text>
       <Text style={{ color: neutrals.muted, fontSize: 13, lineHeight: 19 }}>
         Enter the join code from your instructor. We'll send them a request to add you to the team.
       </Text>
@@ -73,7 +73,7 @@ export default function JoinTeam({ competitorId, onJoined }: { competitorId: str
           <TextInput value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false}
             placeholderTextColor={neutrals.muted2} placeholder="e.g. TAOSD-B4H" style={input} />
           <TouchableOpacity onPress={doJoin} disabled={busy} activeOpacity={0.85}
-            style={{ borderRadius: 12, paddingVertical: 14, alignItems: "center", backgroundColor: hues.emerald.base, opacity: busy ? 0.6 : 1 }}>
+            style={{ borderRadius: 12, paddingVertical: 14, alignItems: "center", backgroundColor: duelHues.azure.base, opacity: busy ? 0.6 : 1 }}>
             {busy ? <ActivityIndicator color="#0c120e" /> : <Text style={{ color: "#0c120e", fontWeight: "800", fontSize: 15 }}>Join team</Text>}
           </TouchableOpacity>
           <TouchableOpacity onPress={() => { setSearching(true); setMsg(""); }} style={{ alignItems: "center", paddingTop: 2 }}>
@@ -88,7 +88,7 @@ export default function JoinTeam({ competitorId, onJoined }: { competitorId: str
             <TextInput value={sState} onChangeText={setSState} autoCapitalize="characters" placeholderTextColor={neutrals.muted2} placeholder="State" style={[input, { width: 96 }]} />
           </View>
           <TouchableOpacity onPress={doSearch} disabled={busy} activeOpacity={0.85}
-            style={{ borderRadius: 12, paddingVertical: 14, alignItems: "center", backgroundColor: hues.emerald.base, opacity: busy ? 0.6 : 1 }}>
+            style={{ borderRadius: 12, paddingVertical: 14, alignItems: "center", backgroundColor: duelHues.azure.base, opacity: busy ? 0.6 : 1 }}>
             {busy ? <ActivityIndicator color="#0c120e" /> : <Text style={{ color: "#0c120e", fontWeight: "800", fontSize: 15 }}>Search</Text>}
           </TouchableOpacity>
           {matches?.length ? (
@@ -100,7 +100,7 @@ export default function JoinTeam({ competitorId, onJoined }: { competitorId: str
                     <Text style={{ color: neutrals.text, fontWeight: "700", fontSize: 14 }}>{m.name}</Text>
                     {(m.city || m.state) ? <Text style={{ color: neutrals.muted2, fontSize: 11 }}>{[m.city, m.state].filter(Boolean).join(", ")}</Text> : null}
                   </View>
-                  <Text style={{ color: hues.emerald.hi, fontSize: 12, fontWeight: "700" }}>Request ›</Text>
+                  <Text style={{ color: duelHues.azure.hi, fontSize: 12, fontWeight: "700" }}>Request ›</Text>
                 </TouchableOpacity>
               ))}
             </View>
