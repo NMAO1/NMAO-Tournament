@@ -1,13 +1,27 @@
+import { useEffect, useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import { neutrals, hues } from "@nmao/design-tokens";
 import { signOutUser } from "../lib/auth";
+import { myCompetitors, type MyCompetitor } from "../lib/teams";
 
 // SKELETON — Profile: rating, win/streak, living frame, voter stats (votes cast,
 // streak, "called it" accuracy — surfaced from voter_stats), sticker book, and
 // Safety & Contact (support@nmao.us) + sign out. A pure voter sees voter stats
-// without any competitor record.
-export default function Profile({ session, onAuth }: { session: Session | null; onAuth: () => void }) {
+// without any competitor record, plus a CTA to become a competitor (onBecome →
+// the Onboard sheet). A signed-in competitor sees their profile summary instead.
+export default function Profile({ session, onAuth, onBecome }: { session: Session | null; onAuth: () => void; onBecome: () => void }) {
+  const [comp, setComp] = useState<MyCompetitor | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    if (!session) { setComp(null); setLoaded(false); return; }
+    setLoaded(false);
+    myCompetitors().then((list) => { if (alive) { setComp(list[0] ?? null); setLoaded(true); } });
+    return () => { alive = false; };
+  }, [session]);
+
   const stat = (label: string, value: string, hue: string) => (
     <View style={{ flex: 1, backgroundColor: neutrals.surface, borderRadius: 12, borderWidth: 1, borderColor: neutrals.border, padding: 14, alignItems: "center", gap: 2 }}>
       <Text style={{ color: hue, fontWeight: "900", fontSize: 20 }}>{value}</Text>
@@ -21,6 +35,26 @@ export default function Profile({ session, onAuth }: { session: Session | null; 
         {stat("WIN STREAK", "—", hues.ruby.hi)}
         {stat("CALLED IT", "—", hues.gold.hi)}
       </View>
+
+      {/* Competitor status / become-a-competitor CTA (signed-in only) */}
+      {session ? (
+        comp ? (
+          <View style={{ backgroundColor: neutrals.surface, borderRadius: 12, borderWidth: 1, borderColor: neutrals.border, padding: 16, gap: 4 }}>
+            <Text style={{ color: hues.emerald.hi, fontWeight: "800", fontSize: 13, letterSpacing: 0.5 }}>COMPETING AS</Text>
+            <Text style={{ color: neutrals.text, fontWeight: "800", fontSize: 16 }}>{comp.first_name} {comp.last_name}</Text>
+            <Text style={{ color: neutrals.muted2, fontSize: 12 }}>{comp.declared_rank || "Rank not set"}</Text>
+          </View>
+        ) : loaded ? (
+          <View style={{ backgroundColor: neutrals.surface, borderRadius: 12, borderWidth: 1, borderColor: neutrals.border, padding: 16, gap: 10 }}>
+            <Text style={{ color: neutrals.text, fontWeight: "800", fontSize: 15 }}>Ready to step into the Arena?</Text>
+            <Text style={{ color: neutrals.muted, fontSize: 13, lineHeight: 19 }}>You're here as a voter. Become a competitor to challenge others and have the crowd vote on your duels.</Text>
+            <TouchableOpacity onPress={onBecome} activeOpacity={0.85}
+              style={{ borderRadius: 12, paddingVertical: 13, alignItems: "center", backgroundColor: hues.gold.base }}>
+              <Text style={{ color: "#141210", fontWeight: "800", fontSize: 14 }}>Become a competitor</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null
+      ) : null}
 
       <Text style={{ color: neutrals.text, fontWeight: "800", fontSize: 14 }}>Voter stats</Text>
       <View style={{ backgroundColor: neutrals.surface, borderRadius: 12, borderWidth: 1, borderColor: neutrals.border, padding: 16 }}>

@@ -9,6 +9,7 @@ import MyDuels from "./screens/MyDuels";
 import Team from "./screens/Team";
 import Profile from "./screens/Profile";
 import Auth from "./screens/Auth";
+import Onboard from "./screens/Onboard";
 
 // ---------------------------------------------------------------------------
 // NMAO Duel — standalone client SKELETON (BLUEPRINT Track D).
@@ -31,6 +32,7 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>("arena");
   const [authOpen, setAuthOpen] = useState(false);
+  const [onboardOpen, setOnboardOpen] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
@@ -58,12 +60,17 @@ export default function App() {
           : tab === "arena" ? <Arena session={session} onAuth={() => setAuthOpen(true)} />
           : tab === "myduels" ? <MyDuels session={session} onAuth={() => setAuthOpen(true)} />
           : tab === "team" ? <Team session={session} onAuth={() => setAuthOpen(true)} />
-          : <Profile session={session} onAuth={() => setAuthOpen(true)} />}
+          : <Profile session={session} onAuth={() => setAuthOpen(true)} onBecome={() => setOnboardOpen(true)} />}
       </View>
 
       {/* Voter-first auth sheet — dismissable so the Arena stays browsable */}
       <Modal visible={authOpen && !session} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setAuthOpen(false)}>
         <Auth onClose={() => setAuthOpen(false)} />
+      </Modal>
+
+      {/* Voter → competitor onboarding (signed-in only) */}
+      <Modal visible={onboardOpen && !!session} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOnboardOpen(false)}>
+        <Onboard onClose={() => setOnboardOpen(false)} onJoinTeam={() => { setOnboardOpen(false); setTab("team"); }} />
       </Modal>
 
       {/* Tab bar */}
