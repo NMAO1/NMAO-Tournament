@@ -110,10 +110,14 @@ create index duel_video_hashes_comp_idx on duel_video_hashes(competitor_id);
    `status='pending'`; trigger the worker via `pg_net`/webhook, or let the sweep pick it up).
 2. Worker/EF pulls the object from `entry-videos` (service role), computes the hash(es),
    writes `sha256` (+ `phash`/`duration_s` in Phase 2), sets `status='hashed'`.
-3. **Match check:** look for a prior `hashed` row with the same `sha256` (Phase 1) or a
-   `phash` within the distance threshold (Phase 2), on a **different duel**. Scope:
-   platform-wide (catches T2) but surface whether the match is same-competitor (T1) vs
-   cross-competitor (T2) — different operator meaning.
+3. **Match check (weekly-model aware):** a competitor uploads **one video per dueling
+   week** and it is **reused across all that week's duels** — so the same bytes on many
+   duels in the **same week by the same competitor is LEGITIMATE** and is suppressed. A
+   match is a violation only when the prior video with the same `sha256` is (a) a
+   **different competitor** (theft/sharing, any week), or (b) the **same competitor in a
+   different week** (stale reuse of an old clip — the weekly spoken password catches this
+   too). Week is bucketed on the hash row's `created_at` until a formal dueling-week
+   schedule exists. (Implemented in `record_duel_video_hash`, migration 20261229420000.)
 4. On a match → insert `duel_video_matches`, set `duels.moderation_status='under_review'`,
    create a **system** `duel_reports` row (`reason='duplicate_video'`,
    `reporter_competitor_id=null`), and let the existing report/MC flow take over.
@@ -157,8 +161,10 @@ submit path missed and re-runs perceptual matching as new fingerprints land. Thi
 | **2 — Perceptual** | ffmpeg worker container + `phash`/`duration` columns populated, Hamming-distance matcher, nightly sweep re-match | 1 small container (~$/mo) | ~1–2 sessions + deploy | T1/T2/T4 incl. re-encodes |
 | **3 — Ops/tuning** | thresholds, appeal/allowlist (legit rematch), metrics, retention-of-hashes audit | none | small | — |
 
-Phase 1 is the low-risk win and makes the MC "duplicate video" flag real. Phase 2 is the
-actual deterrent and is the part that needs a container + a small budget decision.
+Phase 1 is the low-risk win and makes the MC "duplicate video" flag real. **With the weekly
+freshness password (§11) now the confirmed direction, Phase 2 (perceptual) is downgraded to
+"only if cheating proves real"** — the password covers most of what perceptual would, without
+a container or monthly cost.
 
 ---
 
@@ -178,24 +184,44 @@ actual deterrent and is the part that needs a container + a small budget decisio
 
 ## 10. Open decisions (need Brad)
 
-1. **How far to build now** — Phase 1 (exact, free, catches the lazy case) only, or commit
-   to Phase 2 (perceptual, needs a container + small monthly cost) as the real deterrent?
-2. **Match scope on a hit** — flag same-competitor reuse only, or platform-wide
-   cross-competitor too? (Cross-competitor has more false positives: shared school clips.)
-3. **Worker host** for Phase 2 — Fly.io / Cloud Run / Railway (whatever the ops comfort is).
-4. **Hashing vs weekly password (§11)** — do we want both, or is the password cheaper and
-   enough? They catch different things (reuse vs staleness).
+1. ~~How far to build now~~ **RESOLVED:** Phase 1 (exact) is built; Phase 2 (perceptual)
+   deferred — the weekly freshness password (§11) is the chosen complement instead.
+2. ~~Hashing vs weekly password~~ **RESOLVED:** both — hashing (reuse) + weekly password
+   (staleness) are complementary, neither redundant.
+3. **Password verification at scale** (§11) — deterrent + check-on-flag + spot-check now, or
+   invest in ASR auto-verify later? (dueling has no judge watching every clip.)
+4. **Formal dueling-week schedule** — currently week is bucketed on `created_at`; do we want
+   an explicit weekly window/schedule table (which the password cadence would also use)?
+5. **Phase-2 trigger** — only revisit perceptual if real re-encode cheating shows up.
 
 ---
 
-## 11. Complement, not a substitute: the weekly spoken password
+## 11. Freshness password — the confirmed complement (CHOSEN DIRECTION)
 
-The judged side already uses a **monthly password** the competitor states on camera,
-proving the footage was filmed in-window. The dueling equivalent is a **weekly password**
-(the original "weekly" cadence). It's cheap (no ffmpeg, human-verifiable), and it catches
-**T3 staleness**, which hashing cannot. Hashing catches **reuse of a known clip**; the
-password catches **old footage that matches nothing on file**. The strongest, cheapest
-combination is likely **weekly password + Phase-1 exact hash**, with perceptual (Phase 2)
-added only if cheating proves real. This doc scopes the hashing half; the password is a
-separate small build (a per-week code surfaced in the duel app + shown/said in the clip,
-checked at review).
+Confirmed 2026-12-29: dueling will use an **on-screen password said each week**, and the
+same password for the whole week is acceptable. This is the freshness half that hashing
+cannot do, and together with Phase-1 exact hash it is the full integrity story — so
+**perceptual hashing (Phase 2) is downgraded to "only if cheating proves real."**
+
+**Model:**
+- **One video per dueling week per competitor**, reused across that week's duels (so
+  same-week reuse is legitimate — see §5). The video **says that week's password on screen**.
+- **Window = week; one password per week** (everyone that week says the same phrase). This
+  proves *filmed-this-week* (freshness) across weeks. It does **not** distinguish within a
+  week — that's still the hash's job for cross-competitor theft.
+
+**What it catches that hashing can't:** T3 staleness — old footage that matches nothing on
+file but was filmed before this week's password existed.
+
+**Verification (the real design question — dueling has no judge watching):**
+- **Deterrent + check-on-flag:** competitors know the password is required and checked;
+  the password becomes a review criterion whenever a duel reaches moderation — including
+  when a **hash match or a report** sends it there (same `moderation_status` / `duel_reports`
+  surface this pipeline already uses, visible on the "Video reuse" MC card).
+- **Spot-check** a random sample each week.
+- **Later / optional:** ASR auto-verify the spoken phrase (on-platform only — minors' audio,
+  COPPA) to check-at-scale without a human.
+
+**Build (separate, small, upcoming):** issue a weekly password (reuse/extend the judged
+side's password mechanism + a schedule), surface it in the duel app before filming, and add
+"wrong/absent password" to the moderation review path. No ffmpeg, no new infra.
