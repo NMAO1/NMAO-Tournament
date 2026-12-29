@@ -66,6 +66,19 @@
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 16px;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:560px;z-index:80}
   .toast.err{border-color:#4a2b2b;color:#E9A0A0} .toast.ok{border-color:#2b4a3a;color:#a9f0c1}
   .muted{color:var(--muted)} .muted2{color:var(--muted2)}
+  .livepill{font-size:11px;color:var(--success);display:inline-flex;align-items:center;gap:6px;padding:0 4px;letter-spacing:.04em}
+  .livepill .dot{width:7px;height:7px;border-radius:50%;background:var(--success);animation:lp 2s infinite}
+  @keyframes lp{0%{box-shadow:0 0 0 0 rgba(93,202,165,.5)}70%{box-shadow:0 0 0 6px rgba(93,202,165,0)}100%{box-shadow:0 0 0 0 rgba(93,202,165,0)}}
+  tr.clickable{cursor:pointer} tr.clickable:hover td{background:#17171b}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:90;padding:20px}
+  .modal-box{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .modal-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .modal-hd h3{margin:0;font-size:14px}
+  .modal-bd{padding:12px 18px 18px}
+  .bdside{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid #202024}
+  .bdside .nm{font-weight:700;font-size:13px} .bdside .sp{font-size:12px;color:var(--muted);margin-top:2px}
+  .bdside .ct{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+  .bdtot{display:flex;justify-content:space-between;margin-top:12px;padding-top:11px;border-top:1px solid var(--line);font-size:12px;color:var(--muted2)}
 </style>
 </head>
 <body>
@@ -86,6 +99,7 @@
       <div class="brand"><span class="yy"></span><div><h1 class="serif">Voting &amp; integrity</h1><small>Dueliverse · Mission Control</small></div></div>
       <div class="actions">
         <a class="btn" href="./duel.html">← Dueliverse console</a>
+        <span class="livepill" id="livePill" title="Auto-refreshes every 15s while this tab is visible"><span class="dot"></span>live · auto</span>
         <button class="btn" id="refreshBtn">Refresh</button>
         <button class="btn" id="signoutBtn">Sign out</button>
       </div>
@@ -98,6 +112,13 @@
         <div class="muted2" style="font-size:11.5px">Open votes first. ⚑ flags a lopsided or low-turnout result; ⧗ marks an auto-extended duel.</div></div>
       <div id="wrap"><div class="empty">Loading…</div></div>
     </div>
+  </div>
+</div>
+
+<div id="bdModal" class="modal hide">
+  <div class="modal-box">
+    <div class="modal-hd"><h3 id="bdTitle">Vote breakdown</h3><button class="btn sm" id="bdClose">✕</button></div>
+    <div class="modal-bd" id="bdBody"></div>
   </div>
 </div>
 
@@ -142,6 +163,7 @@ async function afterLogin(){
   if(!staff){ await sb.auth.signOut(); return setMsg('loginMsg','This account is not NMAO staff.','err'); }
   $('loginCard').classList.add('hide'); $('console').classList.remove('hide');
   await load();
+  startAuto();
 }
 
 /* ---------- render ---------- */
@@ -189,16 +211,20 @@ function render(rows){
   if(!rows.length){ $('wrap').innerHTML=`<div class="empty">No voting activity.</div>`; return; }
   $('wrap').innerHTML = `<table><thead><tr>
       <th>Duel</th><th style="width:88px">Status</th><th style="width:160px">Tally</th>
-      <th style="width:120px">Split</th><th style="width:90px">Total</th><th>Flags</th></tr></thead>
-    <tbody>${rows.map(d=>`<tr>
+      <th style="width:120px">Split</th><th style="width:70px">Total</th><th>Flags</th><th style="width:76px"></th></tr></thead>
+    <tbody>${rows.map(d=>`<tr class="clickable" data-bd="${esc(d.id)}" data-c="${esc(d.challenger)}" data-o="${esc(d.opponent)}">
       <td class="vs"><b>${esc(d.challenger)}</b> <small>vs</small> <b>${esc(d.opponent)}</b></td>
       <td><span class="pill ${esc(d.status)}">${esc(d.status).replace('_',' ')}</span></td>
       <td><div style="display:flex;align-items:center;gap:8px"><span class="num" style="color:#ff8a8a">${d.challenger_votes}</span>${bar(d.challenger_votes,d.opponent_votes)}<span class="num" style="color:#8ab6ff">${d.opponent_votes}</span></div></td>
       <td class="split">${d.competitor_votes} entered · ${d.spectator_votes} spec</td>
       <td class="num">${d.total}</td>
-      <td>${flags(d)||'<span class="muted2">—</span>'}</td></tr>`).join('')}</tbody></table>`;
+      <td>${flags(d)||'<span class="muted2">—</span>'}</td>
+      <td><button class="btn sm" data-bd-btn="${esc(d.id)}">Details</button></td></tr>`).join('')}</tbody></table>`;
 }
+let inFlight=false;
 async function load(){
+  if(inFlight) return;            // never stack overlapping loads
+  inFlight=true;
   try{
     const [rows, gate] = await Promise.all([
       rpc('admin_voting_integrity', { p_limit: 80 }),
@@ -207,8 +233,45 @@ async function load(){
     const list = rows||[];
     renderStats(list, !!gate); render(list);
   }catch(e){ toast(e.message||'Could not load.','err'); $('wrap').innerHTML=`<div class="empty">${esc(e.message||'Error')}</div>`; }
+  finally{ inFlight=false; }
 }
 $('refreshBtn').onclick = load;
+
+/* ---------- auto-refresh (15s, visible-only, no stacking) ---------- */
+let autoT=null;
+function startAuto(){
+  if(autoT) clearInterval(autoT);
+  autoT=setInterval(()=>{ if(document.visibilityState==='visible' && !inFlight) load(); }, 15000);
+}
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState==='visible' && !$('console').classList.contains('hide')) load();
+});
+
+/* ---------- per-duel vote drill-down ---------- */
+async function openBreakdown(id, cName, oName){
+  try{
+    const b = await rpc('admin_duel_vote_breakdown', { p_duel_id: id }) || {};
+    const c=b.challenger||{}, o=b.opponent||{};
+    const cc=+c.competitor||0, cs=+c.spectator||0, oc=+o.competitor||0, os=+o.spectator||0;
+    $('bdBody').innerHTML = `
+      <div class="bdside"><div><div class="nm" style="color:#ff8a8a">${esc(cName)}</div><div class="sp">${cc} entered · ${cs} spectator</div></div><div class="ct" style="color:#ff8a8a">${cc+cs}</div></div>
+      <div class="bdside"><div><div class="nm" style="color:#8ab6ff">${esc(oName)}</div><div class="sp">${oc} entered · ${os} spectator</div></div><div class="ct" style="color:#8ab6ff">${oc+os}</div></div>
+      <div class="bdtot"><span>Total votes</span><span class="num">${+b.total||0}</span></div>`;
+    $('bdModal').classList.remove('hide');
+  }catch(e){ toast(e.message||'Could not load the breakdown.','err'); }
+}
+$('wrap').addEventListener('click', e => {
+  const btn=e.target.closest('[data-bd-btn]'); const row=e.target.closest('tr[data-bd]');
+  const el=btn||row; if(!el) return;
+  const id=el.getAttribute('data-bd-btn')||el.getAttribute('data-bd');
+  const tr=e.target.closest('tr[data-bd]');
+  openBreakdown(id, tr?tr.getAttribute('data-c'):'', tr?tr.getAttribute('data-o'):'');
+});
+function closeBd(){ $('bdModal').classList.add('hide'); }
+$('bdClose').onclick = closeBd;
+$('bdModal').addEventListener('click', e => { if(e.target.id==='bdModal') closeBd(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeBd(); });
+
 (async () => { const { data:{ session } } = await sb.auth.getSession(); if(session) await afterLogin(); })();
 </script>
 </body>

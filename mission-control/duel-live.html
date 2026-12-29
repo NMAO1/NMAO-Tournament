@@ -66,6 +66,9 @@
   .muted{color:var(--muted)} .muted2{color:var(--muted2)}
   .cd{font-variant-numeric:tabular-nums;font-size:12px}
   .cd.over{color:var(--danger)}
+  .livepill{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);padding:6px 10px;border:1px solid var(--line);border-radius:9px;letter-spacing:.04em}
+  .livepill .dot{width:7px;height:7px;border-radius:50%;background:var(--success);box-shadow:0 0 0 2px rgba(93,202,165,.18)}
+  .livepill.paused{color:var(--muted2)} .livepill.paused .dot{background:var(--muted2);box-shadow:none}
 </style>
 </head>
 <body>
@@ -95,6 +98,7 @@
           <option value="complete">Complete</option>
           <option value="__all">All</option>
         </select>
+        <span class="livepill" id="liveDot" title="Auto-refreshes every 15s while this tab is visible"><span class="dot"></span>live · auto</span>
         <button class="btn" id="refreshBtn">Refresh</button>
         <button class="btn gold" id="sweepBtn" title="Advance every duel whose deadline has passed (close expired votes, auto-resolve, forfeit no-shows)">Sweep lifecycle</button>
         <button class="btn" id="signoutBtn">Sign out</button>
@@ -156,6 +160,7 @@ async function afterLogin(){
   if(!staff){ await sb.auth.signOut(); return setMsg('loginMsg','This account is not NMAO staff.','err'); }
   $('loginCard').classList.add('hide'); $('console').classList.remove('hide');
   await load();
+  startPolling();
 }
 
 /* ---------- data + render ---------- */
@@ -214,7 +219,10 @@ function renderQueue(rows){
       <td class="muted">${esc(q.age_bracket||'—')}</td><td class="num">${q.rating}</td>
       <td class="muted2">${countdown(q.waiting_since).replace('left','ago').replace(' over','')}</td></tr>`).join('')}</tbody></table>`;
 }
+let inFlight=false, pollTimer=null;
 async function load(){
+  if(inFlight) return;              // never stack a slow load on the auto-refresh tick
+  inFlight=true;
   try{
     const f=val('statusFilter');
     const status = (f==='__all') ? null : (f||null);
@@ -227,7 +235,22 @@ async function load(){
     if(!f) rows = rows.filter(d=>['pending','accepted','live','voting'].includes(d.status));
     renderDuels(rows); renderQueue(queue||[]);
   }catch(e){ toast(e.message||'Could not load.','err'); $('duelsWrap').innerHTML=`<div class="empty">${esc(e.message||'Error')}</div>`; }
+  finally{ inFlight=false; }
 }
+/* auto-refresh: poll every 15s, only while the tab is visible */
+function startPolling(){
+  if(pollTimer) clearInterval(pollTimer);   // never double-start (afterLogin may run again)
+  pollTimer = setInterval(() => { if(document.visibilityState==='visible') load(); }, 15000);
+  setLivePill();
+}
+function setLivePill(){
+  const el=$('liveDot'); if(!el) return;
+  el.classList.toggle('paused', document.visibilityState!=='visible');
+}
+document.addEventListener('visibilitychange', () => {
+  setLivePill();
+  if(document.visibilityState==='visible' && !$('console').classList.contains('hide')) load();
+});
 $('refreshBtn').onclick = load;
 $('statusFilter').onchange = load;
 $('sweepBtn').onclick = async () => {

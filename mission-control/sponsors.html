@@ -172,6 +172,7 @@
 <script type="module">
 const { createClient, SUPABASE_URL, ANON } = window.__mc;
 const sb = createClient(SUPABASE_URL, ANON, { auth: { persistSession:true, autoRefreshToken:true } });
+const PRODUCT = 'tournament';  // this console manages the Tournament sponsorship program (Dueliverse → duel-sponsors.html)
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const val = id => { const el=$(id); return el ? el.value.trim() : ''; };
@@ -232,7 +233,7 @@ const n = v => Number(v||0).toLocaleString();
 async function load(){
   try{
     const [sponsors, tiers, analytics, house, catalog, review] = await Promise.all([
-      rpc('admin_list_sponsors'), rpc('admin_list_tiers'), rpc('admin_sponsor_analytics'), rpc('admin_house_ads'), rpc('admin_list_offerings'), rpc('admin_creative_queue').catch(()=>[]) ]);
+      rpc('admin_list_sponsors',{p_product:PRODUCT}), rpc('admin_list_tiers'), rpc('admin_sponsor_analytics'), rpc('admin_house_ads'), rpc('admin_list_offerings'), rpc('admin_creative_queue').catch(()=>[]) ]);
     TIERS = tiers||[]; CATALOG = catalog||[];
     renderSponsors(sponsors||[]); renderAnalytics(analytics||[]); renderHouse(house||[]); renderHouseForm(); renderTiers(); renderCatalog(); renderReview(review||[]);
   }catch(e){ toast(e.message||'Could not load.','err'); }
@@ -405,7 +406,7 @@ async function showDetail(id){
   cur=id;
   try{
     const [sponsors, ads, products, ents, frames, titles, events, prizes, spot, giveaways, news, challenges] = await Promise.all([
-      rpc('admin_list_sponsors'), rpc('admin_sponsor_ads',{p_sponsor:id}), rpc('admin_sponsor_products',{p_sponsor:id}), rpc('admin_sponsor_entitlements',{p_sponsor:id}), rpc('admin_sponsor_frame',{p_sponsor:id}), rpc('admin_list_titles',{p_sponsor:id}), rpc('duel_events').catch(()=>[]), rpc('admin_list_prizes',{p_sponsor:id}), rpc('admin_sponsor_spotlight',{p_sponsor:id}).catch(()=>null), rpc('admin_list_giveaways',{p_sponsor:id}).catch(()=>[]), rpc('admin_newsletter_placement',{p_sponsor:id}).catch(()=>null), rpc('admin_list_sponsor_challenges',{p_sponsor:id}).catch(()=>[]) ]);
+      rpc('admin_list_sponsors',{p_product:PRODUCT}), rpc('admin_sponsor_ads',{p_sponsor:id}), rpc('admin_sponsor_products',{p_sponsor:id}), rpc('admin_sponsor_entitlements',{p_sponsor:id,p_product:PRODUCT}), rpc('admin_sponsor_frame',{p_sponsor:id}), rpc('admin_list_titles',{p_sponsor:id}), rpc('duel_events').catch(()=>[]), rpc('admin_list_prizes',{p_sponsor:id}), rpc('admin_sponsor_spotlight',{p_sponsor:id}).catch(()=>null), rpc('admin_list_giveaways',{p_sponsor:id}).catch(()=>[]), rpc('admin_newsletter_placement',{p_sponsor:id}).catch(()=>null), rpc('admin_list_sponsor_challenges',{p_sponsor:id}).catch(()=>[]) ]);
     const s=(sponsors||[]).find(x=>x.id===id); if(!s){ toast('Sponsor not found.','err'); return backToList(); }
     let awards=[]; if(awardsOpen){ awards = await rpc('admin_list_awards',{p_prize:awardsOpen}).catch(()=>[]); }
     renderDetail(s, ads||[], products||[], ents||[], (frames||[])[0]||null, titles||[], events||[], prizes||[], awards||[], spot||{}, giveaways||[], news||{}, challenges||[]);
@@ -733,7 +734,7 @@ document.addEventListener('click', async (e)=>{
         if(!val('s_company')){ toast('Company name is required.','err'); btn.disabled=false; return; }
         let logo=val('s_logo'); const up=await uploadFile('sponsor-assets',$('s_logofile'),'logos'); if(up) logo=up;
         const id=await rpc('admin_upsert_sponsor',{ p:{ company_name:val('s_company'), tagline:val('s_tagline'), contact_email:val('s_email'),
-          website:val('s_website'), logo_url:logo, tier_id:val('s_tier'), status:'pending' } });
+          website:val('s_website'), logo_url:logo, tier_id:val('s_tier'), status:'pending', product:PRODUCT } });
         toast('Sponsor created — approve it, then add ads & products.','ok'); return showDetail(id);
       }
     }
