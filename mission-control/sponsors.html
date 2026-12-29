@@ -404,11 +404,11 @@ function renderHouseForm(){
 async function showDetail(id){
   cur=id;
   try{
-    const [sponsors, ads, products, ents, frames, titles, events, prizes, spot] = await Promise.all([
-      rpc('admin_list_sponsors'), rpc('admin_sponsor_ads',{p_sponsor:id}), rpc('admin_sponsor_products',{p_sponsor:id}), rpc('admin_sponsor_entitlements',{p_sponsor:id}), rpc('admin_sponsor_frame',{p_sponsor:id}), rpc('admin_list_titles',{p_sponsor:id}), rpc('duel_events').catch(()=>[]), rpc('admin_list_prizes',{p_sponsor:id}), rpc('admin_sponsor_spotlight',{p_sponsor:id}).catch(()=>null) ]);
+    const [sponsors, ads, products, ents, frames, titles, events, prizes, spot, giveaways, news, challenges] = await Promise.all([
+      rpc('admin_list_sponsors'), rpc('admin_sponsor_ads',{p_sponsor:id}), rpc('admin_sponsor_products',{p_sponsor:id}), rpc('admin_sponsor_entitlements',{p_sponsor:id}), rpc('admin_sponsor_frame',{p_sponsor:id}), rpc('admin_list_titles',{p_sponsor:id}), rpc('duel_events').catch(()=>[]), rpc('admin_list_prizes',{p_sponsor:id}), rpc('admin_sponsor_spotlight',{p_sponsor:id}).catch(()=>null), rpc('admin_list_giveaways',{p_sponsor:id}).catch(()=>[]), rpc('admin_newsletter_placement',{p_sponsor:id}).catch(()=>null), rpc('admin_list_sponsor_challenges',{p_sponsor:id}).catch(()=>[]) ]);
     const s=(sponsors||[]).find(x=>x.id===id); if(!s){ toast('Sponsor not found.','err'); return backToList(); }
     let awards=[]; if(awardsOpen){ awards = await rpc('admin_list_awards',{p_prize:awardsOpen}).catch(()=>[]); }
-    renderDetail(s, ads||[], products||[], ents||[], (frames||[])[0]||null, titles||[], events||[], prizes||[], awards||[], spot||{});
+    renderDetail(s, ads||[], products||[], ents||[], (frames||[])[0]||null, titles||[], events||[], prizes||[], awards||[], spot||{}, giveaways||[], news||{}, challenges||[]);
     $('listView').classList.add('hide'); $('detailView').classList.remove('hide'); window.scrollTo(0,0);
   }catch(e){ toast(e.message||'Could not open sponsor.','err'); }
 }
@@ -422,8 +422,9 @@ function statusButtons(s){
   return b.join(' ');
 }
 
-function renderDetail(s, ads, products, ents, frame, titles, events, prizes, awards, spot){
+function renderDetail(s, ads, products, ents, frame, titles, events, prizes, awards, spot, giveaways, news, challenges){
   spot = spot || {};
+  giveaways = giveaways || []; news = news || {}; challenges = challenges || [];
   const galleryLines = (Array.isArray(spot.gallery)?spot.gallery:[]).join('\n');
   const linkLines = (Array.isArray(spot.links)?spot.links:[]).map(l=> (l&&l.url)?((l.label?l.label+' | ':'')+l.url):'').filter(Boolean).join('\n');
   $('detailView').innerHTML = `
@@ -468,6 +469,49 @@ function renderDetail(s, ads, products, ents, frame, titles, events, prizes, awa
         <div><label>Featured in store?</label><select id="sp_featured"><option value="0"${spot.featured?'':' selected'}>No</option><option value="1"${spot.featured?' selected':''}>Yes — pin to top</option></select></div>
         <div><label>Featured rank (1 = highest)</label><input id="sp_rank" value="${spot.featured_rank ?? 1}" placeholder="1"/></div>
         <div class="actions-row"><button class="btn gold sm" data-act="saveSpotlight">Save spotlight &amp; placements</button></div>
+      </div>
+    </div>
+
+    <div class="subcard">
+      <div class="hd"><h3>◆ Sponsor challenges &nbsp;<span class="muted2">branded goals; completion grants a badge/prize — Dueliverse</span></h3></div>
+      <div class="muted2" style="font-size:11px;margin-bottom:8px">Needs the <b>Sponsored challenge</b> offering ON above (saving one turns it on). Progress is computed from real dueling/voting stats; the reward prize is optional.</div>
+      ${(challenges||[]).length ? `<table><thead><tr><th>Title</th><th style="width:110px">Metric</th><th style="width:60px">Target</th><th style="width:70px">Window</th><th style="width:60px">Status</th><th style="width:70px">Done</th></tr></thead><tbody>${challenges.map(c=>`<tr><td>${esc(c.title)}</td><td>${esc(c.metric)}</td><td>${c.target}</td><td>${esc(c.time_window)}</td><td>${esc(c.status)}</td><td>${c.completions}</td></tr>`).join('')}</tbody></table>` : `<div class="muted2" style="font-size:12px;margin-bottom:8px">No challenges yet.</div>`}
+      <div class="frm" style="padding:0">
+        <div class="full"><label>Title</label><input id="ch_title" placeholder="Win 3 duels this season"/></div>
+        <div><label>Metric</label><select id="ch_metric"><option value="duel_wins">duel wins</option><option value="duels_fought">duels fought</option><option value="votes_cast">votes cast</option><option value="win_streak">win streak</option></select></div>
+        <div><label>Target</label><input id="ch_target" value="3"/></div>
+        <div><label>Window</label><select id="ch_window"><option value="season">this season</option><option value="month">this month</option><option value="all_time">all time</option></select></div>
+        <div><label>Status</label><select id="ch_status"><option value="active">active</option><option value="draft">draft</option><option value="closed">closed</option></select></div>
+        <div class="full"><label>Description (optional)</label><input id="ch_desc" placeholder="Climb the Arena — 3 wins."/></div>
+        <div class="full"><label>Reward prize id (optional — a prize uuid)</label><input id="ch_prize" placeholder="leave blank for none"/></div>
+        <div class="actions-row"><button class="btn gold sm" data-act="saveChallenge">Add challenge</button></div>
+      </div>
+    </div>
+
+    <div class="subcard">
+      <div class="hd"><h3>◆ Giveaways &nbsp;<span class="muted2">product sampling — claimed first-come, ships to the dojo</span></h3></div>
+      <div class="muted2" style="font-size:11px;margin-bottom:8px">Needs the <b>Giveaway / sampling</b> offering ON above. Set a quantity; competitors claim spots in the Dueliverse app while supplies last.</div>
+      ${(giveaways||[]).length ? `<table><thead><tr><th>Title</th><th style="width:90px">Claimed</th><th style="width:70px">Status</th></tr></thead><tbody>${giveaways.map(g=>`<tr><td>${esc(g.title)}</td><td>${g.claimed}/${g.quantity}</td><td>${esc(g.status)}</td></tr>`).join('')}</tbody></table>` : `<div class="muted2" style="font-size:12px;margin-bottom:8px">No giveaways yet.</div>`}
+      <div class="frm" style="padding:0">
+        <div><label>Title</label><input id="gv_title" placeholder="Free Summit mouthguard"/></div>
+        <div><label>Quantity</label><input id="gv_qty" value="10"/></div>
+        <div class="full"><label>Description</label><input id="gv_desc" placeholder="First 10 competitors — ships to your dojo"/></div>
+        <div><label>Image URL</label><input id="gv_img" placeholder="https://"/></div>
+        <div><label>Status</label><select id="gv_status"><option value="active">active</option><option value="draft">draft</option><option value="closed">closed</option></select></div>
+        <div><label>Closes (optional, ISO)</label><input id="gv_closes" placeholder="2027-02-01"/></div>
+        <div class="actions-row"><button class="btn gold sm" data-act="saveGiveaway">Add giveaway</button></div>
+      </div>
+    </div>
+
+    <div class="subcard">
+      <div class="hd"><h3>◆ Newsletter placement &nbsp;<span class="muted2">headline/blurb/CTA in the NMAO newsletter — needs the Newsletter offering ON above</span></h3></div>
+      <div class="frm" style="padding:0">
+        <div class="full"><label>Headline</label><input id="nl_headline" value="${esc(news.headline||'')}" placeholder="Summit Pro Gear — gear your whole dojo"/></div>
+        <div class="full"><label>Blurb</label><textarea id="nl_blurb" rows="2" style="width:100%;resize:vertical;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px" placeholder="A sentence or two for the newsletter…">${esc(news.blurb||'')}</textarea></div>
+        <div><label>CTA URL</label><input id="nl_cta" value="${esc(news.cta_url||'')}" placeholder="https://"/></div>
+        <div><label>Image URL</label><input id="nl_image" value="${esc(news.image_url||'')}" placeholder="https://"/></div>
+        <div><label>Active in newsletter?</label><select id="nl_active"><option value="1"${news.active===false?'':' selected'}>Yes</option><option value="0"${news.active===false?' selected':''}>No</option></select></div>
+        <div class="actions-row"><button class="btn gold sm" data-act="saveNewsletter">Save newsletter placement</button></div>
       </div>
     </div>
 
@@ -722,6 +766,23 @@ document.addEventListener('click', async (e)=>{
         p_promo_code: val('sp_promo')||null, p_promo_blurb: val('sp_promo_blurb')||null });
       await rpc('admin_set_store_featured',{ p_sponsor:cur, p_featured: val('sp_featured')==='1', p_rank: parseInt(val('sp_rank'),10)||1 });
       toast('Spotlight & placements saved.','ok'); return showDetail(cur); }
+    if(act==='saveChallenge'){
+      if(!val('ch_title')){ toast('Give the challenge a title.','err'); btn.disabled=false; return; }
+      await rpc('admin_upsert_sponsor_challenge',{ p:{ sponsor_id:cur, title:val('ch_title'), description:val('ch_desc')||null,
+        metric:val('ch_metric')||'duel_wins', target:val('ch_target')||'1', time_window:val('ch_window')||'season',
+        status:val('ch_status')||'active', reward_prize_id:val('ch_prize')||null } });
+      toast('Challenge saved.','ok'); return showDetail(cur); }
+    if(act==='saveGiveaway'){
+      if(!val('gv_title')){ toast('Give the giveaway a title.','err'); btn.disabled=false; return; }
+      await rpc('admin_upsert_giveaway',{ p:{ sponsor_id:cur, title:val('gv_title'), description:val('gv_desc')||null,
+        image_url:val('gv_img')||null, quantity:val('gv_qty')||'1', status:val('gv_status')||'active', closes_at:val('gv_closes')||null } });
+      toast('Giveaway saved.','ok'); return showDetail(cur); }
+    if(act==='saveNewsletter'){
+      await rpc('admin_set_newsletter_placement',{ p_sponsor:cur,
+        p_headline: val('nl_headline')||null, p_blurb: val('nl_blurb')||null,
+        p_cta_url: val('nl_cta')||null, p_image_url: val('nl_image')||null,
+        p_active: val('nl_active')==='1' });
+      toast('Newsletter placement saved.','ok'); return showDetail(cur); }
 
     if(act==='saveAd'){
       const video=await uploadFile('sponsor-videos',$('ad_video'),'ads');
