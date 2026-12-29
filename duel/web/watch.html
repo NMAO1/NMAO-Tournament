@@ -7,7 +7,7 @@
 
   Given a duel id it renders, side by side, the challenger vs opponent clips,
   MASKED names (first name + last initial) + team, the live vote split, and a
-  prominent CTA that deep-links into the NMAO Duel app (us.nmao.duel://) with
+  prominent CTA that deep-links into the NMAO Duel app (nmao-duel://) with
   store fallbacks. It funnels spectators into the app — it does not vote.
 
   BACKEND CONTRACT (see the big comment block in the <script> below):
@@ -301,8 +301,10 @@
   var CONFIG = {
     SUPABASE_URL: "https://oxzuavpyoetchwebdejp.supabase.co",
     SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im94enVhdnB5b2V0Y2h3ZWJkZWpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU5NjgyNjUsImV4cCI6MjEwMTU0NDI2NX0.SEBXeo_FqsyqV8xS5dwaGymXI6mYPy8-9uMAgaX4fhg",
-    // Deep link into the native NMAO Duel app (custom URL scheme).
-    APP_SCHEME: "us.nmao.duel://",
+    // Deep link into the native NMAO Duel app. MUST match app.json "scheme"
+    // (nmao-duel) — NOT the bundle id (us.nmao.duel). A mismatch makes every
+    // "open in app" link fail.
+    APP_SCHEME: "nmao-duel://",
     // Store fallbacks — TODO: replace with the real listings before launch.
     APP_STORE_URL: "https://apps.apple.com/app/idTODO",        // TODO
     PLAY_STORE_URL: "https://play.google.com/store/apps/details?id=TODO" // TODO
@@ -320,7 +322,7 @@
     return (p.get("d") || p.get("duel") || "").trim();
   }
 
-  // Deep link: watch.html?d=X  ->  us.nmao.duel://duel/X
+  // Deep link: watch.html?d=X  ->  nmao-duel://duel/X
   function appLink(duelId) {
     return duelId ? CONFIG.APP_SCHEME + "duel/" + encodeURIComponent(duelId) : CONFIG.APP_SCHEME;
   }
