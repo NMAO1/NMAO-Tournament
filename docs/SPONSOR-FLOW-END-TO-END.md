@@ -48,7 +48,7 @@ Dueliverse (`duel/`) is now wired to the shared sponsor backend (Compete-mirrore
 ## 1. Actors & surfaces
 - **Sponsor (brand)** — self-serve sign-up at `web/app/sponsor/page.tsx` (+ `/return`);
   no post-signup portal yet (managed by staff).
-- **Consumer (voter/competitor)** — sees placements: Store (Compete `app/screens/Store.tsx` ✅ / Dueliverse `duel/screens/Merch.tsx` 🟡 mock), Arena **ad interstitial** (Compete ✅ / Dueliverse ❌), **reveal sponsor** (Compete ✅ / Dueliverse ❌), **sponsor frames** (Compete ✅ / Dueliverse ❌), leaderboard/logo banner ❌.
+- **Consumer (voter/competitor)** — sees placements: Store (Compete `app/screens/Store.tsx` ✅ / Dueliverse `duel/screens/Merch.tsx` 🟡 mock), Arena **ad interstitial** (Compete ✅ / Dueliverse ❌), **reveal sponsor** (Compete ✅ / Dueliverse ❌), **sponsor frames** (Compete ✅ / Dueliverse ✅ — equip picker in Profile + clip-pane band, 2026-12-29), leaderboard/logo banner ❌.
 - **Staff (Mission Control)** — `mission-control/sponsors.html` (777 lines): list, entitlements checklist, **creative review queue**, **targeting** (states/region/age) + **segment reach** estimate, products/ads/frames/titles/prizes, **analytics**, apply-tier, set-status.
 - **Public** — `sponsors.html` (marketing/"become a sponsor"); verify it links to `/sponsor`.
 
@@ -73,7 +73,7 @@ Dueliverse (`duel/`) is now wired to the shared sponsor backend (Compete-mirrore
 | `ad_space` (live) | Arena interstitial video | ✅ `app/lib/duel.ts` `duel_sponsor()`/`_impression()` | ❌ not wired |
 | `product_listing` (live) | Store | ✅ `app/lib/store.ts` `store_products()`+`sponsor_click` | 🟡 `duel/screens/Merch.tsx` **mock** |
 | `reveal_sponsor` | Monthly reveal "presented by" | ✅ `app/lib/revealSponsor.ts` `reveal_sponsor()` | ❌ |
-| `custom_frame` | Equippable branded frame | ✅ `app/lib/frames.ts` | ❌ |
+| `custom_frame` | Equippable branded frame | ✅ `app/lib/frames.ts` | ✅ `duel/lib/frames.ts` + `SponsorFramePicker` + VoteCard band (via additive `duel_sponsor_frames(uuid[])`) |
 | `store_featured` | Pinned top-of-store | ❌ not live | ❌ |
 | `logo_banner` | Store home / leaderboard / header | ❌ not live | ❌ |
 | `sponsor_spotlight` | Brand-story page | ❌ not live (the per-sponsor page now exists in Dueliverse UI) | 🟡 UI exists, not backed |
