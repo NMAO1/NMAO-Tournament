@@ -41,6 +41,32 @@ export const spectrumStops = ['#FF2E3B', '#C22DE0', '#A32BF7', '#4B6BFF', '#1F7B
 
 export const status = { success: '#5A9A6A', danger: '#E07070', info: '#7DAAD4' } as const;
 
+// =====================================================================
+// Dueliverse — standalone product palette (separate from the Tournament
+// `hues` above so the two products never visually blur). TWO brand colors:
+// the red and blue "corners" of a duel, plus gold as the shared accent
+// (the belt / winner / the vote-locked seam between the two sides).
+// Shades are deliberately distinct from Tournament's ruby/sapphire:
+// crimson (rose-leaning) and azure (sky-leaning), not ruby/sapphire.
+// =====================================================================
+export const duelHues = {
+  crimson: { hi: '#FB7185', base: '#E11D48', shadow: '#9F1239' }, // red corner (challenger)
+  azure:   { hi: '#38BDF8', base: '#0EA5E9', shadow: '#0369A1' }, // blue corner (opponent)
+  gold:    hues.gold,                                             // shared accent — belt / winner / seam
+} as const;
+export type DuelHue = keyof typeof duelHues;
+
+// Fixed corner assignment — a duel's two sides always read the same way.
+export const duelCorner = { challenger: 'crimson', opponent: 'azure' } as const satisfies Record<string, DuelHue>;
+
+/** The 3 metal stops for a Dueliverse hue (expo-linear-gradient colors). */
+export function duelMetalStops(h: DuelHue): [string, string, string] {
+  const { hi, base, shadow } = duelHues[h];
+  return [hi, base, shadow];
+}
+
+export const duelTheme = { hues: duelHues, corner: duelCorner, accent: duelHues.gold, neutrals, status } as const;
+
 export const font = {
   display: 'Georgia, "Times New Roman", serif', // ceremonial headings
   ui:      'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',

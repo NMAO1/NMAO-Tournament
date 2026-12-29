@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, Animated, Easing } from "react-native";
-import { neutrals, hues, status } from "@nmao/design-tokens";
+import { neutrals, duelHues, status } from "@nmao/design-tokens";
 import type { QueueDuel, Choice } from "../lib/duel";
 
 // =====================================================================
@@ -107,7 +107,7 @@ export default function VoteCard({
   if (!duel) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 32, gap: 10 }}>
-        <Text style={{ color: hues.ruby.hi, fontWeight: "800", fontSize: 12, letterSpacing: 1 }}>
+        <Text style={{ color: duelHues.crimson.hi, fontWeight: "800", fontSize: 12, letterSpacing: 1 }}>
           THE ARENA
         </Text>
         <Text style={{ color: neutrals.text, fontWeight: "900", fontSize: 20, textAlign: "center" }}>
@@ -128,14 +128,14 @@ export default function VoteCard({
         backgroundColor: neutrals.surface,
         borderRadius: 16,
         borderWidth: 1,
-        borderColor: phase === "voted" ? hues.gold.shadow : neutrals.border,
+        borderColor: phase === "voted" ? duelHues.gold.shadow : neutrals.border,
         padding: 16,
         gap: 12,
       }}
     >
       {/* Header: duel type + live vote count */}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Text style={{ color: hues.ruby.hi, fontWeight: "800", fontSize: 12, letterSpacing: 1 }}>
+        <Text style={{ color: duelHues.crimson.hi, fontWeight: "800", fontSize: 12, letterSpacing: 1 }}>
           {duel.duel_type?.toUpperCase() || "DUEL"} · VOTING OPEN
         </Text>
         <Text style={{ color: neutrals.muted2, fontSize: 11 }}>
@@ -149,7 +149,7 @@ export default function VoteCard({
           name={duel.challenger_name}
           school={duel.challenger_school}
           side="CHALLENGER"
-          hue={hues.ruby}
+          hue={duelHues.crimson}
           highlighted={picked === "challenger"}
           dimmed={phase === "voted" && picked !== "challenger"}
         />
@@ -157,7 +157,7 @@ export default function VoteCard({
           name={duel.opponent_name}
           school={duel.opponent_school}
           side="OPPONENT"
-          hue={hues.sapphire}
+          hue={duelHues.azure}
           highlighted={picked === "opponent"}
           dimmed={phase === "voted" && picked !== "opponent"}
         />
@@ -177,7 +177,7 @@ export default function VoteCard({
             }}
           >
             <Animated.View
-              style={{ height: "100%", width: barWidth, backgroundColor: hues.ruby.base }}
+              style={{ height: "100%", width: barWidth, backgroundColor: duelHues.crimson.base }}
             />
           </View>
           <Text style={{ color: neutrals.muted, fontSize: 12, textAlign: "center" }}>
@@ -187,7 +187,7 @@ export default function VoteCard({
       ) : (
         <Text
           style={{
-            color: hues.gold.hi,
+            color: duelHues.gold.hi,
             fontSize: 12,
             fontWeight: "800",
             letterSpacing: 1,
@@ -257,7 +257,7 @@ function ClipPane({
         borderRadius: 12,
         backgroundColor: neutrals.bg,
         borderWidth: highlighted ? 2 : 1,
-        borderColor: highlighted ? hues.gold.base : neutrals.border,
+        borderColor: highlighted ? duelHues.gold.base : neutrals.border,
         opacity: dimmed ? 0.4 : 1,
         overflow: "hidden",
       }}
@@ -309,9 +309,9 @@ function VoteButton({
         borderRadius: 12,
         paddingVertical: 13,
         alignItems: "center",
-        backgroundColor: chosen ? hues.gold.hi : enabled ? hues.gold.base : neutrals.surface2,
+        backgroundColor: chosen ? duelHues.gold.hi : enabled ? duelHues.gold.base : neutrals.surface2,
         borderWidth: 1,
-        borderColor: enabled || chosen ? hues.gold.shadow : neutrals.border,
+        borderColor: enabled || chosen ? duelHues.gold.shadow : neutrals.border,
       }}
     >
       <Text

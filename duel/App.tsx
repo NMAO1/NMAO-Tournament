@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, SafeAreaView, Modal } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import type { Session } from "@supabase/supabase-js";
-import { neutrals, hues } from "@nmao/design-tokens";
+import { neutrals, duelHues } from "@nmao/design-tokens";
 import { supabase } from "./lib/supabase";
 import Arena from "./screens/Arena";
 import MyDuels from "./screens/MyDuels";
@@ -21,10 +21,10 @@ import Onboard from "./screens/Onboard";
 type Tab = "arena" | "myduels" | "team" | "profile";
 
 const TABS: { key: Tab; label: string; title: string; icon: string; hue: string }[] = [
-  { key: "arena", label: "Arena", title: "The Arena", icon: "⚔️", hue: hues.ruby.hi },
-  { key: "myduels", label: "My Duels", title: "My Duels", icon: "🥋", hue: hues.sapphire.hi },
-  { key: "team", label: "Team", title: "My Team", icon: "🛡️", hue: hues.emerald.hi },
-  { key: "profile", label: "Profile", title: "Profile", icon: "👤", hue: hues.gold.hi },
+  { key: "arena", label: "Arena", title: "The Arena", icon: "⚔️", hue: duelHues.crimson.hi },
+  { key: "myduels", label: "My Duels", title: "My Duels", icon: "🥋", hue: duelHues.azure.hi },
+  { key: "team", label: "Team", title: "My Team", icon: "🛡️", hue: duelHues.gold.hi },
+  { key: "profile", label: "Profile", title: "Profile", icon: "👤", hue: neutrals.text },
 ];
 
 export default function App() {
@@ -51,7 +51,7 @@ export default function App() {
       {/* Header */}
       <View style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: neutrals.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Text style={{ color: active.hue, fontWeight: "900", fontSize: 18, letterSpacing: 1 }}>{active.title}</Text>
-        <Text style={{ color: hues.gold.base, fontWeight: "900", fontSize: 13, letterSpacing: 2 }}>DUELIVERSE</Text>
+        <Text style={{ color: duelHues.gold.base, fontWeight: "900", fontSize: 13, letterSpacing: 2 }}>DUELIVERSE</Text>
       </View>
 
       {/* Body */}

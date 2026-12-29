@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
 import type { Session } from "@supabase/supabase-js";
-import { neutrals, hues, status } from "@nmao/design-tokens";
+import { neutrals, duelHues, status } from "@nmao/design-tokens";
 import type { Choice, QueueDuel } from "../lib/duel";
 import { spectatorQueue, castVoteAsVoter } from "../lib/duel";
 import { mockDuels } from "../lib/mockDuels";
@@ -45,7 +45,7 @@ export default function Arena({ session, onAuth }: { session: Session | null; on
       </Text>
 
       {session && loading ? (
-        <View style={{ padding: 28, alignItems: "center" }}><ActivityIndicator color={hues.gold.base} /></View>
+        <View style={{ padding: 28, alignItems: "center" }}><ActivityIndicator color={duelHues.gold.base} /></View>
       ) : (
         <VoteCard duels={feed} onVote={handleVote} watchSeconds={session ? 15 : 4} />
       )}
@@ -54,7 +54,7 @@ export default function Arena({ session, onAuth }: { session: Session | null; on
 
       {!session ? (
         <TouchableOpacity onPress={onAuth} activeOpacity={0.85}
-          style={{ borderRadius: 12, paddingVertical: 14, alignItems: "center", backgroundColor: hues.gold.base }}>
+          style={{ borderRadius: 12, paddingVertical: 14, alignItems: "center", backgroundColor: duelHues.gold.base }}>
           <Text style={{ color: "#141210", fontWeight: "800", fontSize: 15 }}>Create a free account to vote</Text>
         </TouchableOpacity>
       ) : null}
