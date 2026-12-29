@@ -111,7 +111,8 @@ export default function Merch(_props: { session: Session | null; onAuth: () => v
   const open = openId ? stores.find((s) => s.id === openId) ?? null : null;
 
   function openProduct(p: Product) {
-    sponsorClick("product_click", { productId: p.id });
+    // Only track real sponsor products (UUID ids); house-store ids are literals.
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(p.id)) sponsorClick("product_click", { productId: p.id });
     Linking.openURL(p.productUrl).catch(() => {});
   }
 
