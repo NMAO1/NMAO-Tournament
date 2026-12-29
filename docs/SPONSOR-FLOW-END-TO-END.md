@@ -13,6 +13,38 @@ work left is (a) **wiring Dueliverse** to the same backend, (b) **activating
 dormant offerings**, (c) **local/geo targeting**, (d) an optional **sponsor
 self-serve portal**, and (e) reserving the **"sponsor a duelist"** seam.
 
+## Decisions (locked 2026-12-29, Brad)
+1. **Video ads in Dueliverse: YES** — wire the Arena interstitial, tasteful + brand-safe + COPPA-respecting (minors present): keep creative review, make it skippable, reasonable frequency caps. (Real `<Video>` playback needs `expo-video`, a native dep Dueliverse doesn't yet have — Phase A ships the full data/tracking/skip/cap pattern with a branded interstitial; the VideoView swaps in when Dueliverse adds its video layer — a Brad-gated native rebuild.)
+2. **Local geo targeting: BOTH** — add lat/lng + radius (`schools.lat/lng` + `nmao.miles_between`) AND keep the `states[]`/region arrays. (Phase C.)
+3. **House "Dueliverse" merch: LINK-OUT for v1** — no in-app checkout; the Store stays link-outs.
+4. **Sponsor self-serve portal: BUILD IT** — use the reserved `sponsors.auth_user_id`. (Phase D.)
+
+## Build log — Phase A + B (2026-12-29, tsc green)
+Dueliverse (`duel/`) is now wired to the shared sponsor backend (Compete-mirrored):
+- **`duel/lib/sponsor.ts`** (new) — `storeProducts()`, `storeSponsors()`, `sponsorClick()`, `duelSponsor()`, `sponsorImpression()`, `sponsorAdWatch()`, `revealSponsor()`.
+- **Merch** (`duel/screens/Merch.tsx`) — live directory from `store_products()` (grouped by sponsor) + `store_sponsors()` (profile/spotlight); house "Dueliverse" store pinned first; link-out + `sponsor_click('product_click')` on tap. "NEAR YOUR TEAM" now wired in Phase C (below).
+- **Arena ad interstitial** (`duel/components/SponsorAd.tsx` + Arena wiring) — `duel_sponsor()` → impression + `ad_view`/`ad_skip`/`ad_complete` + `ad_click`, skippable after `min_seconds`, once-per-session cap. Renders a branded card (no `expo-video` in Dueliverse yet — see note).
+- **Reveal end-card** (`duel/screens/Reveal.tsx`) — `reveal_sponsor()` "presented by" bookend, link-out store button.
+- **Phase B migration** `20261229180000_store_sponsors_phase_b.sql` (new) — `store_sponsors()` RPC; flips `reveal_sponsor` + `sponsor_spotlight` offerings `live=true`.
+
+**Needs Brad / follow-ups:** (1) real ad VIDEO playback needs `expo-video` (native dep + rebuild) — Phase A ships the full data/tracking/skip/cap; VideoView swaps in with the Dueliverse video layer. (2) Migration + EFs NOT deployed (Brad-gated). (3) Sponsor frames in Dueliverse deferred (needs the frame equip system — later slice). **Integration note for Phase C:** if its `store_products_near` adds columns, Merch reads `store_products()` today; wiring the `near_team` flag to the LocalBadge was completed at integration — see below.
+
+## Build log — Phase C + D (2026-12-29, tsc green)
+
+**Phase C — local sponsor geo ("near your team") — BUILT (migration, un-deployed):**
+- Migration `20261229120000_sponsor_local_geo.sql`: `public.sponsors` gains a service area — `service_lat`, `service_lng`, `service_radius_miles` (null = off), `service_states text[]`.
+- `nmao.sponsor_is_local(sponsor, lat, lng) → bool` (radius via `miles_between`; internal).
+- `public.store_products_near(p_school_id)` → `store_products()` columns **+ `near_team`**, sorted local-first; `near_team` = within radius OR team-state ∈ `service_states`. Granted anon+authenticated.
+- **Wired into Merch (integration):** `duel/lib/teams.ts` adds `mySchoolId()`; `duel/lib/sponsor.ts` adds `storeProductsNear(schoolId)` (graceful fallback to `store_products()` pre-deploy); `Merch.tsx` loads via it, sets `local` per sponsor, sorts local-first, lights the "NEAR YOUR TEAM" badge.
+- **Admin TODO:** expose `service_lat/lng/radius/states` in `mission-control/sponsors.html` and/or the Phase-D portal so staff/sponsors can set a service area.
+
+**Phase D — sponsor self-serve portal — BUILT (route + migration, un-deployed):**
+- `web/app/sponsor/portal/page.tsx` (new): magic-link sign-in to the sign-up email → `sponsor_self_claim()` (binds `auth.uid()` → own unclaimed `sponsors` row by verified email) → dashboard: status/tier, impression/click stats, editable profile + logo upload (reuses `sponsor-upload-url`), product manager bounded by `tier.product_slots` (edits re-enter review), Manage-billing button.
+- Migration `20261229160000_sponsor_self_portal.sql` (new): 8 authenticated RPCs — `nmao.my_sponsor_id()`, `sponsor_self_claim/get/products/stats/update/upsert_product/delete_product`. **Security:** every RPC derives the sponsor from `auth.uid()` internally (no `sponsor_id` param); writes carry `and sponsor_id = my_sponsor_id()`; product edits reset `approved_at = null`. Cross-sponsor access is structurally impossible.
+- **Needs Brad:** a `sponsor-billing-portal` EF (Stripe billing-portal session from the caller's `stripe_customer_id`) — not built (would need deploying); until then "Manage billing" points to support@nmao.us.
+
+**Remaining Brad-gated steps (nothing deployed/pushed):** `supabase db push` of the 3 new migrations (…120000 geo, …160000 portal, …180000 store_sponsors); write + deploy `sponsor-billing-portal`; `git push origin main`. Integration verified: `duel/` tsc green; migration SQL validated directly (the repo's `validate:schema` has a pre-existing pglite `storage.buckets` shim gap, unrelated to these files).
+
 ## 1. Actors & surfaces
 - **Sponsor (brand)** — self-serve sign-up at `web/app/sponsor/page.tsx` (+ `/return`);
   no post-signup portal yet (managed by staff).
