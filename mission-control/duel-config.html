@@ -1,0 +1,717 @@
+<!doctype html>
+<!-- =====================================================================
+  NMAO Duel — Mission Control · DUEL CONFIG  (WRITABLE operator console)
+  =====================================================================
+  A dueling-only operator surface in the Mission Control family (mirrors the
+  dojo-luxe dark+gold look of mission-control/config.html and the consent/legal
+  pages). It is where the operator configures the DUEL product's variables:
+      1) EVENTS          — duel event types (+ the discipline/vertical axis)
+      2) AGE BRACKETS    — the matchmaking bands / divisions
+      3) DUEL VARIABLES  — watch-to-vote, windows, weekly cap, vote-entry gate,
+                           discipline on/off
+
+  AUTH: operator sign-in now wired, copied from mission-control/config.html —
+  Supabase email+password (or emailed code) via sb.auth.signInWithPassword /
+  verifyOtp; session persisted (operators stay logged in across reloads); on
+  load sb.auth.getSession() → afterLogin() reveals the panels, else the login
+  card shows. A staff-membership check gates the UI; the admin_* RPCs are
+  operator-gated SECURITY DEFINER server-side (the real boundary).
+
+  HONESTY CONTRACT (read before trusting a label):
+  ------------------------------------------------------------------
+  Panels 1 (Events) and 2 (Age brackets) are FULLY LIVE — every Add/Save/Delete
+  calls a real operator-gated RPC and the engine reads these tables live.
+
+  Panel 3 (Duel variables) is now FULLY LIVE — every control changes real behaviour
+  immediately, and all carry the green "live now" badge:
+        - Weekly duel cap        (duel_weekly_cap          → nmao.duel_weekly_cap())
+        - Vote-entry gate        (duel_vote_gate_enabled + duel_vote_window_rounds
+                                   → nmao.competitor_can_vote())
+        - Watch-to-vote seconds  (duel_watch_to_vote_seconds → cast_duel_vote_as_voter())
+        - Vote window hours      (duel_vote_window_hours   → submit_duel_video())
+        - Response window hours  (duel_response_hours      → request_duel())
+        - Upload window hours    (duel_upload_hours        → respond_to_duel())
+        - Discipline on/off      (disciplines.active via admin_set_discipline_active)
+      The four window/second keys read through nmao.duel_cfg_int(key, default) as of
+      migration 20261228170000 — editing a value changes duel behaviour on the next
+      duel (verified by a live round-trip). There are no "stored-but-inert" controls.
+
+  No Save on this page is faked: every one calls its RPC and surfaces the real
+  result, then re-fetches so the UI reflects server truth. Reads return "Not
+  authorized — staff only" without a session, which is why everything sits behind
+  the login gate (nothing spews errors logged-out).
+
+  Credentials below are the PUBLIC publishable anon key (copied from
+  duel/lib/env.ts); RLS + the operator-gated RPCs are the real boundary. No
+  secrets on this page. No analytics, no trackers, no cookies.
+===================================================================== -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>NMAO Duel — Mission Control · Config</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0b0b0d; --panel:#141416; --panel2:#1a1a1e; --line:#26262b; --line2:#202024;
+    --text:#F5F0E8; --muted:#9a938a; --muted2:#6b655c;
+    --gold:#E6B93F; --gold-soft:#FFE488; --gold-deep:#9C7A22;
+    --ruby:#FF2E3B; --amethyst:#A32BF7; --sapphire:#1F7BFF;
+    --success:#5DCAA5; --danger:#E07070; --warn:#E6B93F;
+    --spectrum:linear-gradient(180deg,#1F7BFF 0%,#A32BF7 50%,#FF2E3B 100%);
+    --serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+    --sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(120% 80% at 50% -10%,#141220 0%,var(--bg) 60%);color:var(--text);
+       font-family:var(--sans);font-size:14px;line-height:1.5;padding:22px}
+  .wrap{max-width:1040px;margin:0 auto}
+  a{color:var(--gold);text-decoration:none} a:hover{text-decoration:underline}
+  code,.mono{font-family:ui-monospace,Menlo,Monaco,monospace}
+  input,select,button{font-family:inherit}
+  .hide{display:none!important}
+
+  /* buttons */
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:7px 13px;border-radius:9px;font-size:13px;cursor:pointer}
+  .btn:hover{border-color:#3a3a40}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.gold{border:none;color:#141210;background:linear-gradient(160deg,var(--gold-soft),var(--gold) 55%,var(--gold-deep));
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.4);font-weight:600}
+  .btn.danger{border-color:#4a2b2b;color:#E9A0A0;background:#1c1414}
+  .btn.sm{padding:5px 9px;font-size:12px}
+
+  /* login */
+  .login{max-width:380px;margin:10vh auto 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px}
+  .login h1{font-family:var(--serif);font-size:22px;margin:0 0 4px;font-weight:700}
+  .login p{color:var(--muted);font-size:13px;margin:0 0 16px}
+  .login label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+  .login input{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:14px}
+  .login .btn{width:100%;margin-top:16px;justify-content:center;text-align:center}
+  .login .brand-row{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+  .msg{font-size:12.5px;margin-top:10px;min-height:16px}
+  .msg.err{color:var(--danger)} .msg.ok{color:var(--success)}
+
+  /* header */
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .yy{width:30px;height:30px;border-radius:50%;background:conic-gradient(#F5F0E8 0 50%,#141210 0 100%);border:1px solid var(--gold);flex:none}
+  .brand h1{font-family:var(--serif);font-size:24px;margin:0;letter-spacing:.01em;font-weight:700}
+  .brand small{display:block;color:var(--muted);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;margin-top:1px}
+  .actions{display:flex;align-items:center;gap:8px}
+  .conn{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted2)}
+  .dot.on{background:var(--success)} .dot.err{background:var(--danger)}
+
+  /* operator banner */
+  .scaffold{display:flex;gap:11px;align-items:flex-start;background:linear-gradient(90deg,rgba(230,185,63,.1),rgba(230,185,63,.02));
+    border:1px solid var(--gold-deep);border-left:3px solid var(--gold);border-radius:11px;padding:13px 16px;margin:14px 0 22px;font-size:12.5px;color:#e8dfc9}
+  .scaffold b{color:var(--gold-soft)}
+  .scaffold .tag{font-family:var(--serif);font-weight:700;font-size:13px;letter-spacing:.1em;color:var(--gold-soft);text-transform:uppercase;flex:none}
+
+  /* cards */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:20px;overflow:hidden}
+  .card>.hd{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .hd .ht{display:flex;align-items:center;gap:11px;min-width:0}
+  .rail{width:4px;height:30px;border-radius:2px;background:var(--spectrum);flex:none}
+  .hd h2{font-family:var(--serif);font-size:19px;margin:0;font-weight:700;letter-spacing:.01em}
+  .hd .sub{font-size:11.5px;color:var(--muted);margin-top:1px}
+  .body{padding:4px 18px 18px}
+
+  /* status badges */
+  .badge{font-size:10px;letter-spacing:.09em;text-transform:uppercase;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .badge.live{color:#bdeedd;border-color:#2b4a3a;background:rgba(93,202,165,.1)}
+  .badge.empty{color:#d8cfa0;border-color:#4a422b;background:rgba(230,185,63,.08)}
+  .badge.auth{color:#E9A0A0;border-color:#4a2b2b;background:rgba(224,112,112,.08)}
+  .badge.stub{color:#cbb8ef;border-color:#3a2b4a;background:rgba(163,43,247,.1)}
+  .badge.loading{color:var(--muted)}
+  /* LIVE-vs-STORED honesty badges (panel 3) */
+  .badge.livenow{color:#bdeedd;border-color:#2b4a3a;background:rgba(93,202,165,.12)}
+  .badge.stored{color:#cbb8ef;border-color:#3a2b4a;background:rgba(163,43,247,.1)}
+
+  /* tables */
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+  th{text-align:left;color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line)}
+  td{padding:9px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  td.code{font-family:ui-monospace,Menlo,monospace;color:var(--muted);font-size:12px}
+  td.ed input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:7px;padding:7px 9px;font-size:13px}
+  td.ed input:read-only{opacity:.65;border-color:transparent;background:transparent;padding-left:0}
+  .num{max-width:96px}
+  .rowbtns{display:flex;gap:6px;justify-content:flex-end}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .pill.gold{color:var(--gold-soft);border-color:var(--gold-deep);background:rgba(230,185,63,.08)}
+  .pill.on{color:#bdeedd;border-color:#2b4a3a} .pill.off{color:var(--muted2);border-color:var(--line)}
+  .empty-row{color:var(--muted);font-style:italic;padding:16px 12px}
+
+  /* settings grid */
+  .settings{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:10px}
+  .setting{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:14px 15px;position:relative}
+  .setting .st{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+  .setting .nm{font-weight:600;font-size:13.5px;color:var(--text);display:flex;align-items:center;gap:7px}
+  .setting .desc{font-size:11.5px;color:var(--muted);margin-bottom:11px;line-height:1.45}
+  .setting .ctl{display:flex;align-items:center;gap:10px}
+  .setting input[type=number],.setting input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 11px;font-size:14px;font-family:var(--sans)}
+  .unit{font-size:12px;color:var(--muted);white-space:nowrap}
+  .setting .save{display:flex;align-items:center;gap:11px;margin-top:12px}
+  .setting .mini{font-size:11.5px;min-height:14px;color:var(--muted)}
+  .setting .mini.err{color:var(--danger)} .setting .mini.ok{color:var(--success)}
+  .src{margin-top:10px;font-size:10.5px;color:var(--muted2);line-height:1.5;border-top:1px dashed var(--line);padding-top:8px}
+  .src b{color:var(--muted);font-weight:600}
+
+  /* toggle — interactive (button) */
+  .tog{position:relative;width:40px;height:22px;border-radius:999px;background:var(--line);border:1px solid var(--line);flex:none;padding:0;cursor:pointer}
+  .tog.on{background:linear-gradient(160deg,var(--gold-soft),var(--gold) 60%,var(--gold-deep))}
+  .tog::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#0b0b0d;transition:left .15s}
+  .tog.on::after{left:20px;background:#141210}
+  .tog:disabled{opacity:.5;cursor:not-allowed}
+
+  /* help chip */
+  .hint{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;
+    border:1px solid var(--gold-deep);background:rgba(230,185,63,.18);color:var(--gold-soft);font-size:10px;font-weight:800;
+    cursor:help;position:relative;vertical-align:middle;line-height:1;flex:none;user-select:none}
+  .hint::after{content:attr(data-tip);position:absolute;left:0;top:150%;width:max-content;max-width:240px;background:#0e0e12;
+    border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:11.5px;font-weight:400;line-height:1.5;color:var(--text);
+    text-align:left;white-space:normal;box-shadow:0 8px 28px rgba(0,0,0,.6);opacity:0;visibility:hidden;transition:opacity .12s;z-index:60;pointer-events:none}
+  .hint:hover::after,.hint:focus::after{opacity:1;visibility:visible}
+
+  .note{font-size:12px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin:2px 0 4px}
+  .note b{color:var(--text)}
+  .readonly-tag{font-size:10px;letter-spacing:.07em;text-transform:uppercase;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+  .foot{margin:30px 0 10px;color:var(--muted2);font-size:11px;text-align:center;line-height:1.7}
+  .foot a{color:var(--muted)}
+  .grp-head{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--gold-soft);margin:18px 0 6px;font-weight:600}
+
+  /* toast */
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);
+         border-radius:10px;padding:11px 16px;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:520px;z-index:90}
+  .toast.err{border-color:#4a2b2b;color:#E9A0A0} .toast.ok{border-color:#2b4a3a;color:#a9f0c1}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============================ LOGIN ============================ -->
+  <div class="login" id="loginCard">
+    <div class="brand-row"><span class="yy" aria-hidden="true"></span>
+      <div><h1>Duel Config</h1><small style="color:var(--muted);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase">NMAO Mission Control · Dueling</small></div>
+    </div>
+    <p>Sign in with your NMAO staff account.</p>
+    <label>Email</label>
+    <input id="email" type="email" autocomplete="username" />
+    <div id="pwWrap"><label>Password</label><input id="password" type="password" autocomplete="current-password" /></div>
+    <div id="codeWrap" class="hide"><label>6-digit code (emailed)</label><input id="code" inputmode="numeric" maxlength="6" /></div>
+    <button class="btn gold" id="loginBtn">Sign in</button>
+    <button class="btn" id="codeToggle" style="width:100%;margin-top:8px">Email me a code instead</button>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+
+  <!-- ============================ CONSOLE ============================ -->
+  <div id="console" class="hide">
+
+    <header>
+      <div class="brand">
+        <div class="yy" aria-hidden="true"></div>
+        <div>
+          <h1>Duel Config</h1>
+          <small>NMAO Mission Control · Dueling</small>
+        </div>
+      </div>
+      <div class="actions">
+        <a class="btn" href="./live.html">← Live console</a>
+        <a class="btn" href="./config.html">Tournament config</a>
+        <div class="conn"><span id="dot" class="dot"></span><span id="connText">connecting…</span></div>
+        <button class="btn" id="signoutBtn">Sign out</button>
+      </div>
+    </header>
+
+    <div class="scaffold">
+      <span class="tag">Operator</span>
+      <div>
+        <b>Writable operator console.</b> All three panels are <b>fully live</b> — every Add/Save/Delete/toggle
+        writes through an operator-gated RPC, and every control badged
+        <span class="badge livenow" style="padding:2px 7px">live now</span> changes real duel behaviour immediately.
+        The four timing/second values read through <code>nmao.duel_cfg_int()</code> as of migration
+        <code>20261228170000</code>, so a change takes effect on the next duel. Nothing here fakes a save. See the
+        WIRING NOTES comment at the end of the source for the exact tables / RPCs behind each panel.
+      </div>
+    </div>
+
+    <!-- ============================ 1 · EVENTS ============================ -->
+    <section class="card">
+      <div class="hd">
+        <div class="ht"><span class="rail"></span>
+          <div><h2>1 · Events</h2><div class="sub">Duel event types a competitor can request. Matchmaking pairs within the same event. Fully live.</div></div>
+        </div>
+        <span id="bEvents" class="badge loading">loading…</span>
+      </div>
+      <div class="body">
+        <div class="note">
+          <b>Source:</b> <code>event_types</code> (code, name, discipline <span class="mono">forms|weapons</span>, style
+          <span class="mono">traditional|open</span>). Read via <code>admin_event_types()</code>; write via
+          <code>admin_save_event_type</code> / <code>admin_delete_event_type</code> (operator-gated SECURITY DEFINER).
+          Code is the stable key — change names freely.
+        </div>
+        <table>
+          <thead><tr><th style="width:22%">Code</th><th style="width:28%">Name</th><th style="width:20%">Discipline</th><th style="width:16%">Style</th><th style="width:14%"></th></tr></thead>
+          <tbody id="eventsBody"><tr><td colspan="5" class="empty-row">Loading events…</td></tr></tbody>
+        </table>
+
+        <div class="grp-head">Verticals / disciplines (top-level) — live read, on/off in panel 3</div>
+        <div class="note">
+          <b>Source:</b> <code>disciplines</code> (code, name, <b>active</b>, sort_order). Stage-1 seed is martial-arts-only;
+          the model is vertical-agnostic (dance, music, gymnastics…). The <b>active</b> flag is the real discipline on/off
+          switch — toggle it in panel 3. <span class="readonly-tag">read-only here</span>
+        </div>
+        <table>
+          <thead><tr><th style="width:34%">Discipline</th><th style="width:26%">Code</th><th>Active</th><th>Sort</th></tr></thead>
+          <tbody id="tDisc"><tr><td colspan="4" class="empty-row">Loading disciplines…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ====================== 2 · AGE BRACKETS / DIVISIONS ====================== -->
+    <section class="card">
+      <div class="hd">
+        <div class="ht"><span class="rail"></span>
+          <div><h2>2 · Age brackets / Divisions</h2><div class="sub">The matchmaking bands. Duels pair same age-bracket + same declared rank. Fully live.</div></div>
+        </div>
+        <span id="bBrackets" class="badge loading">loading…</span>
+      </div>
+      <div class="body">
+        <div class="note">
+          <b>Source:</b> <code>age_brackets</code> (code, label, min_age, max_age). Read via <code>admin_age_brackets()</code>;
+          write via <code>admin_save_age_bracket</code> / <code>admin_delete_age_bracket</code> (operator-gated). Leave
+          <b>Max age</b> blank for "no cap". Matchmaking resolves a competitor's bracket live from DOB via
+          <code>nmao.age_bracket_of(dob)</code>.
+        </div>
+        <table>
+          <thead><tr><th style="width:22%">Code</th><th style="width:34%">Label</th><th style="width:15%">Min age</th><th style="width:15%">Max age</th><th style="width:14%"></th></tr></thead>
+          <tbody id="bracketsBody"><tr><td colspan="5" class="empty-row">Loading brackets…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========================= 3 · DUEL VARIABLES ========================= -->
+    <section class="card">
+      <div class="hd">
+        <div class="ht"><span class="rail"></span>
+          <div><h2>3 · Duel variables</h2><div class="sub">Weekly cap, vote-entry gate, watch-to-vote &amp; deadline windows, discipline toggles.</div></div>
+        </div>
+        <span id="bVars" class="badge loading">loading…</span>
+      </div>
+      <div class="body">
+        <div class="settings">
+
+          <!-- weekly cap — LIVE -->
+          <div class="setting">
+            <div class="st"><span class="nm">Weekly duel cap
+              <span class="hint" tabindex="0" data-tip="Max duels a competitor can start per rolling 7 days.">?</span>
+            </span><span class="badge livenow">live now</span></div>
+            <div class="desc">Max duels a competitor may start per rolling 7 days. Enforced live by <code>nmao.duel_weekly_cap()</code>.</div>
+            <div class="ctl"><input id="sWeeklyCap" type="number" min="1" step="1" /><span class="unit">per week</span></div>
+            <div class="save"><button class="btn gold sm" id="saveWeeklyCap">Save</button><span class="mini" id="mWeeklyCap"></span></div>
+          </div>
+
+          <!-- vote-entry gate — LIVE -->
+          <div class="setting">
+            <div class="st"><span class="nm">Vote-entry gate
+              <span class="hint" tabindex="0" data-tip="When on, only competitors who entered one of the last N tournaments may vote.">?</span>
+            </span><span class="badge livenow">live now</span></div>
+            <div class="desc">Restrict voting to recent tournament entrants. Master switch + how many recent tournaments count. Read live by <code>nmao.competitor_can_vote()</code>.</div>
+            <div class="ctl"><button id="togGate" class="tog" type="button" aria-label="Toggle vote-entry gate"></button><span id="gateTxt" class="unit">—</span></div>
+            <div class="ctl" style="margin-top:10px"><input id="sGateRounds" type="number" min="1" step="1" /><span class="unit">recent tournaments</span></div>
+            <div class="save"><button class="btn gold sm" id="saveGate">Save</button><span class="mini" id="mGate"></span></div>
+          </div>
+
+          <!-- watch-to-vote — STORED -->
+          <div class="setting">
+            <div class="st"><span class="nm">Watch-to-vote
+              <span class="hint" tabindex="0" data-tip="Seconds a voter must watch before the vote button unlocks. Blocks drive-by voting.">?</span>
+            </span><span class="badge livenow">live now</span></div>
+            <div class="desc">Seconds a voter must watch before a ballot counts. Read live by <code>cast_duel_vote_as_voter()</code> via <code>nmao.duel_cfg_int('duel_watch_to_vote_seconds')</code> — changing this changes the vote gate immediately.</div>
+            <div class="ctl"><input id="sWatch" type="number" min="0" step="1" /><span class="unit">seconds</span></div>
+            <div class="save"><button class="btn gold sm" id="saveWatch">Save</button><span class="mini" id="mWatch"></span></div>
+          </div>
+
+          <!-- vote window — STORED -->
+          <div class="setting">
+            <div class="st"><span class="nm">Vote window
+              <span class="hint" tabindex="0" data-tip="How long a duel stays open for public voting once both videos are in.">?</span>
+            </span><span class="badge livenow">live now</span></div>
+            <div class="desc">Hours a duel stays open for voting after it goes live. Read live by <code>submit_duel_video()</code> via <code>nmao.duel_cfg_int('duel_vote_window_hours')</code> when a duel transitions to voting.</div>
+            <div class="ctl"><input id="sVoteWindow" type="number" min="1" step="1" /><span class="unit">hours</span></div>
+            <div class="save"><button class="btn gold sm" id="saveVoteWindow">Save</button><span class="mini" id="mVoteWindow"></span></div>
+          </div>
+
+          <!-- response window — STORED -->
+          <div class="setting">
+            <div class="st"><span class="nm">Challenge response window
+              <span class="hint" tabindex="0" data-tip="How long the matched opponent has to accept or decline before the duel is cancelled.">?</span>
+            </span><span class="badge livenow">live now</span></div>
+            <div class="desc">Hours an opponent has to accept/decline a match. Set live by <code>request_duel()</code> via <code>nmao.duel_cfg_int('duel_response_hours')</code> when the match is created (enforced by <code>respond_to_duel()</code>).</div>
+            <div class="ctl"><input id="sResponse" type="number" min="1" step="1" /><span class="unit">hours</span></div>
+            <div class="save"><button class="btn gold sm" id="saveResponse">Save</button><span class="mini" id="mResponse"></span></div>
+          </div>
+
+          <!-- upload window — STORED -->
+          <div class="setting">
+            <div class="st"><span class="nm">Video upload window
+              <span class="hint" tabindex="0" data-tip="How long each duelist has to upload their video after the match is accepted.">?</span>
+            </span><span class="badge livenow">live now</span></div>
+            <div class="desc">Hours to upload a video after a match is accepted. Set live by <code>respond_to_duel()</code> via <code>nmao.duel_cfg_int('duel_upload_hours')</code> on acceptance.</div>
+            <div class="ctl"><input id="sUpload" type="number" min="1" step="1" /><span class="unit">hours</span></div>
+            <div class="save"><button class="btn gold sm" id="saveUpload">Save</button><span class="mini" id="mUpload"></span></div>
+          </div>
+
+        </div>
+
+        <div class="grp-head">Discipline on/off — <span style="color:#bdeedd">live &amp; real</span> (<code>disciplines.active</code>)</div>
+        <div class="note">
+          These reflect the live <code>disciplines.active</code> flags. Flipping a toggle calls
+          <code>admin_set_discipline_active(p_code, p_active)</code> immediately and re-fetches. <b>Live now.</b>
+        </div>
+        <table>
+          <thead><tr><th style="width:50%">Discipline</th><th style="width:26%">Code</th><th>Enabled</th></tr></thead>
+          <tbody id="tDiscTog"><tr><td colspan="3" class="empty-row">Loading disciplines…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="foot">
+      NMAO Duel · Mission Control · operator console · no analytics, no cookies.<br/>
+      Look-and-feel mirrors <a href="config.html">mission-control/config.html</a> &amp; the
+      <a href="../consent/index.html">consent</a> / <a href="../legal/video-consent-waiver.html">legal</a> pages.
+      Backend contract: see the WIRING NOTES comment at the end of this file's source.
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+  // ------------------------------------------------------------------
+  // CONFIG — public Supabase creds, copied verbatim from duel/lib/env.ts.
+  // The anon key is a PUBLIC publishable key; RLS + operator-gated RPCs
+  // are the real boundary.
+  // ------------------------------------------------------------------
+  const SUPABASE_URL = "https://oxzuavpyoetchwebdejp.supabase.co";
+  const SUPABASE_ANON_KEY =
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im94enVhdnB5b2V0Y2h3ZWJkZWpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU5NjgyNjUsImV4cCI6MjEwMTU0NDI2NX0.SEBXeo_FqsyqV8xS5dwaGymXI6mYPy8-9uMAgaX4fhg";
+
+  // Persisted session so operators stay logged in (mirrors config.html).
+  const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  function setBadge(el, kind, text){ el.className = "badge " + kind; el.textContent = text; }
+  function setMsg(id, t, cls){ const el=$(id); el.textContent=t; el.className='msg '+(cls||''); }
+  let toastT;
+  function toast(t, cls){ let el=document.querySelector('.toast'); if(!el){el=document.createElement('div');document.body.appendChild(el);} el.className='toast '+(cls||''); el.textContent=t; clearTimeout(toastT); toastT=setTimeout(()=>el.remove(), 2800); }
+  function mini(id, t, cls){ const el=$(id); if(!el) return; el.textContent=t; el.className='mini '+(cls||''); }
+
+  // ---------- auth (mirrors mission-control/config.html) ----------
+  let codeMode = false;
+  $('codeToggle').onclick = async () => {
+    const email = $('email').value.trim();
+    if (codeMode) { codeMode=false; $('pwWrap').classList.remove('hide'); $('codeWrap').classList.add('hide'); $('codeToggle').textContent='Email me a code instead'; $('loginBtn').textContent='Sign in'; return; }
+    if (!email) return setMsg('loginMsg','Enter your email first.','err');
+    const { error } = await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser:false } });
+    if (error) return setMsg('loginMsg', error.message, 'err');
+    codeMode=true; $('pwWrap').classList.add('hide'); $('codeWrap').classList.remove('hide');
+    $('codeToggle').textContent='Use password instead'; $('loginBtn').textContent='Verify code';
+    setMsg('loginMsg','Code sent — check your email.','ok');
+  };
+  $('loginBtn').onclick = async () => {
+    const email = $('email').value.trim();
+    $('loginBtn').disabled = true;
+    try {
+      if (codeMode) { const { error } = await sb.auth.verifyOtp({ email, token: $('code').value.trim(), type:'email' }); if (error) throw error; }
+      else { const { error } = await sb.auth.signInWithPassword({ email, password: $('password').value }); if (error) throw error; }
+      await afterLogin();
+    } catch(e){ setMsg('loginMsg', e.message || 'Sign-in failed.', 'err'); }
+    finally { $('loginBtn').disabled = false; }
+  };
+  $('signoutBtn').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+  async function afterLogin(){
+    const { data:{ user } } = await sb.auth.getUser();
+    if (!user) return setMsg('loginMsg','Session expired — sign in again.','err');
+    const { data: staff } = await sb.from('staff').select('id').eq('auth_user_id', user.id).maybeSingle();
+    if (!staff) return setMsg('loginMsg','This account is not NMAO staff.','err');
+    $('loginCard').classList.add('hide'); $('console').classList.remove('hide');
+    await ping();
+    await Promise.allSettled([loadEvents(), loadDisciplines(), loadBrackets(), loadSettings()]);
+  }
+
+  // Connection smoke test against the anon-readable disciplines table.
+  async function ping(){
+    try {
+      const { error } = await sb.from("disciplines").select("code", { count: "exact", head: true });
+      if (error) throw error;
+      $("dot").className = "dot on"; $("connText").textContent = "connected · operator";
+    } catch (e){
+      $("dot").className = "dot err"; $("connText").textContent = "connect failed — " + (e.message || e);
+    }
+  }
+
+  // ---------- 1 · events (admin_event_types / save / delete) ----------
+  async function loadEvents(){
+    const { data, error } = await sb.rpc("admin_event_types");
+    if (error){ setBadge($("bEvents"),"auth", authText(error)); $("eventsBody").innerHTML = `<tr><td colspan="5" class="empty-row">${esc(authText(error))}</td></tr>`; return; }
+    const list = data || [];
+    setBadge($("bEvents"), list.length ? "live" : "empty", list.length ? ("LIVE · " + list.length) : "EMPTY · add one below");
+    $("eventsBody").innerHTML = list.map(e => eventRow(e.code, e.name, e.discipline, e.style, false)).join("") + eventRow("", "", "", "", true);
+  }
+  function eventRow(code, name, disc, style, isNew){
+    const ro = isNew ? "" : "readonly";
+    return `<tr>
+      <td class="ed code"><input data-f="code" ${ro} value="${esc(code)}" placeholder="${isNew?'new_code':''}"/></td>
+      <td class="ed"><input data-f="name" value="${esc(name)}" placeholder="${isNew?'New event name':''}"/></td>
+      <td class="ed"><input data-f="discipline" value="${esc(disc)}" placeholder="forms / weapons"/></td>
+      <td class="ed"><input data-f="style" value="${esc(style)}" placeholder="traditional / open"/></td>
+      <td class="rowbtns">
+        <button class="btn gold sm" data-act="save-event">${isNew?'Add':'Save'}</button>
+        ${isNew?'':'<button class="btn danger sm" data-act="del-event">Delete</button>'}
+      </td></tr>`;
+  }
+  $('eventsBody').addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('button'); if (!btn) return;
+    const tr = btn.closest('tr'); const g = f => tr.querySelector(`[data-f="${f}"]`).value.trim();
+    btn.disabled = true;
+    try {
+      if (btn.dataset.act === 'save-event'){
+        if (!g('code')) return toast('Code required','err');
+        const { error } = await sb.rpc('admin_save_event_type', { p_code:g('code'), p_name:g('name'), p_discipline:g('discipline'), p_style:g('style') });
+        error ? toast(error.message,'err') : (toast('Event saved','ok'), await loadEvents());
+      } else if (btn.dataset.act === 'del-event'){
+        if (!confirm(`Delete event "${g('code')}"? This removes the event type.`)) return;
+        const { error } = await sb.rpc('admin_delete_event_type', { p_code:g('code') });
+        error ? toast(error.message,'err') : (toast('Event deleted','ok'), await loadEvents());
+      }
+    } finally { btn.disabled = false; }
+  });
+
+  // ---------- disciplines (reference table + panel-3 toggles) ----------
+  async function loadDisciplines(){
+    const { data, error } = await sb.from("disciplines").select("code,name,active,sort_order").order("sort_order");
+    const rows = data || [];
+    const tb = $("tDisc"), tt = $("tDiscTog");
+    if (error || !rows.length){
+      const msg = error ? ("error — " + esc(error.message)) : "No disciplines.";
+      tb.innerHTML = `<tr><td colspan="4" class="empty-row">${msg}</td></tr>`;
+      tt.innerHTML = `<tr><td colspan="3" class="empty-row">${msg}</td></tr>`;
+      return;
+    }
+    tb.innerHTML = rows.map((d) => `<tr>
+      <td>${esc(d.name)}</td><td class="code">${esc(d.code)}</td>
+      <td><span class="pill ${d.active?"on":"off"}">${d.active?"active":"off"}</span></td>
+      <td>${esc(d.sort_order)}</td></tr>`).join("");
+    tt.innerHTML = rows.map((d) => `<tr>
+      <td>${esc(d.name)}</td><td class="code">${esc(d.code)}</td>
+      <td><button type="button" class="tog ${d.active?"on":""}" data-code="${esc(d.code)}" data-active="${d.active?"1":"0"}" aria-label="Toggle ${esc(d.name)}"></button></td></tr>`).join("");
+  }
+  $('tDiscTog').addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('button.tog'); if (!btn) return;
+    const code = btn.dataset.code; const next = btn.dataset.active !== "1";
+    btn.disabled = true;
+    const { error } = await sb.rpc('admin_set_discipline_active', { p_code: code, p_active: next });
+    btn.disabled = false;
+    error ? toast(error.message,'err') : (toast(`Discipline "${code}" ${next?'enabled':'disabled'}`,'ok'), await loadDisciplines());
+  });
+
+  // ---------- 2 · age brackets (admin_age_brackets / save / delete) ----------
+  async function loadBrackets(){
+    const { data, error } = await sb.rpc("admin_age_brackets");
+    if (error){ setBadge($("bBrackets"),"auth", authText(error)); $("bracketsBody").innerHTML = `<tr><td colspan="5" class="empty-row">${esc(authText(error))}</td></tr>`; return; }
+    const list = data || [];
+    setBadge($("bBrackets"), list.length ? "live" : "empty", list.length ? ("LIVE · " + list.length) : "EMPTY · add one below");
+    $("bracketsBody").innerHTML = list.map(b => bracketRow(b.code, b.label, b.min_age, b.max_age, false)).join("") + bracketRow("", "", "", "", true);
+  }
+  function bracketRow(code, label, min, max, isNew){
+    const ro = isNew ? "" : "readonly";
+    return `<tr>
+      <td class="ed code"><input data-f="code" ${ro} value="${esc(code)}" placeholder="${isNew?'e.g. 6_8':''}"/></td>
+      <td class="ed"><input data-f="label" value="${esc(label)}" placeholder="${isNew?'e.g. 6–8':''}"/></td>
+      <td class="ed"><input class="num" data-f="min" type="number" value="${esc(min)}"/></td>
+      <td class="ed"><input class="num" data-f="max" type="number" value="${esc(max)}" placeholder="blank = no cap"/></td>
+      <td class="rowbtns">
+        <button class="btn gold sm" data-act="save-bracket">${isNew?'Add':'Save'}</button>
+        ${isNew?'':'<button class="btn danger sm" data-act="del-bracket">Delete</button>'}
+      </td></tr>`;
+  }
+  $('bracketsBody').addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('button'); if (!btn) return;
+    const tr = btn.closest('tr'); const g = f => tr.querySelector(`[data-f="${f}"]`).value.trim();
+    btn.disabled = true;
+    try {
+      if (btn.dataset.act === 'save-bracket'){
+        if (!g('code')) return toast('Code required','err');
+        if (g('min') === '') return toast('Min age required','err');
+        const max = g('max') === '' ? null : Number(g('max'));
+        const { error } = await sb.rpc('admin_save_age_bracket', { p_code:g('code'), p_label:g('label'), p_min:Number(g('min')), p_max:max });
+        error ? toast(error.message,'err') : (toast('Bracket saved','ok'), await loadBrackets());
+      } else if (btn.dataset.act === 'del-bracket'){
+        if (!confirm(`Delete bracket "${g('code')}"?`)) return;
+        const { error } = await sb.rpc('admin_delete_age_bracket', { p_code:g('code') });
+        error ? toast(error.message,'err') : (toast('Bracket deleted','ok'), await loadBrackets());
+      }
+    } finally { btn.disabled = false; }
+  });
+
+  // ---------- 3 · duel variables (admin_duel_settings / admin_set_duel_setting) ----------
+  let gateOn = false;
+  function renderGate(){
+    $('togGate').className = 'tog' + (gateOn ? ' on' : '');
+    $('togGate').dataset.active = gateOn ? '1' : '0';
+    $('gateTxt').textContent = gateOn ? 'ON · restricted to recent entrants' : 'OFF · everyone may vote';
+  }
+  $('togGate').onclick = () => { gateOn = !gateOn; renderGate(); mini('mGate','Unsaved — press Save to persist.',''); };
+
+  async function loadSettings(){
+    const { data, error } = await sb.rpc('admin_duel_settings');
+    if (error){ setBadge($('bVars'),'auth', authText(error)); toast(authText(error),'err'); return; }
+    const s = data || {};
+    $('sWeeklyCap').value  = s.duel_weekly_cap ?? '';
+    gateOn = s.duel_vote_gate_enabled === true; renderGate();
+    $('sGateRounds').value = s.duel_vote_window_rounds ?? '';
+    $('sWatch').value      = s.duel_watch_to_vote_seconds ?? '';
+    $('sVoteWindow').value = s.duel_vote_window_hours ?? '';
+    $('sResponse').value   = s.duel_response_hours ?? '';
+    $('sUpload').value     = s.duel_upload_hours ?? '';
+    // clear any stale inline notes
+    ['mWeeklyCap','mGate','mWatch','mVoteWindow','mResponse','mUpload'].forEach(id => mini(id,'',''));
+    setBadge($('bVars'),'live','LIVE');
+  }
+
+  // Generic single-key writer. p_value is the RAW JS value (number or boolean);
+  // supabase-js serializes it to jsonb. Server validates type/range + rejects
+  // unknown keys, so we only ever send the 7 contract keys.
+  async function setSetting(key, value, miniId){
+    mini(miniId, 'Saving…', '');
+    const { error } = await sb.rpc('admin_set_duel_setting', { p_key: key, p_value: value });
+    if (error){ mini(miniId, error.message, 'err'); toast(error.message,'err'); return false; }
+    mini(miniId, 'Saved ✓', 'ok');
+    return true;
+  }
+  function numOrNull(id){ const v = $(id).value.trim(); return v === '' ? null : Number(v); }
+
+  $('saveWeeklyCap').onclick = async () => {
+    const n = numOrNull('sWeeklyCap');
+    if (n == null || !Number.isFinite(n) || n < 1){ mini('mWeeklyCap','Enter a whole number ≥ 1.','err'); return; }
+    if (await setSetting('duel_weekly_cap', Math.trunc(n), 'mWeeklyCap')) await loadSettings();
+  };
+  $('saveGate').onclick = async () => {
+    const rounds = numOrNull('sGateRounds');
+    if (rounds == null || !Number.isFinite(rounds) || rounds < 1){ mini('mGate','Window must be a whole number ≥ 1.','err'); return; }
+    mini('mGate','Saving…','');
+    const ok1 = await setSetting('duel_vote_gate_enabled', gateOn, 'mGate');
+    if (!ok1) return;
+    const ok2 = await setSetting('duel_vote_window_rounds', Math.trunc(rounds), 'mGate');
+    if (ok2){ toast('Vote-entry gate saved','ok'); await loadSettings(); }
+  };
+  function wireStored(btnId, key, inputId, miniId, min){
+    $(btnId).onclick = async () => {
+      const n = numOrNull(inputId);
+      if (n == null || !Number.isFinite(n) || n < min){ mini(miniId, `Enter a whole number ≥ ${min}.`, 'err'); return; }
+      if (await setSetting(key, Math.trunc(n), miniId)) await loadSettings();
+    };
+  }
+  wireStored('saveWatch',      'duel_watch_to_vote_seconds', 'sWatch',      'mWatch',      0);
+  wireStored('saveVoteWindow', 'duel_vote_window_hours',     'sVoteWindow', 'mVoteWindow', 1);
+  wireStored('saveResponse',   'duel_response_hours',        'sResponse',   'mResponse',   1);
+  wireStored('saveUpload',     'duel_upload_hours',          'sUpload',     'mUpload',     1);
+
+  // Classify an operator-gated read failure into a friendly "sign in to manage".
+  function authText(error){
+    const m = (error && error.message || "").toLowerCase();
+    if (m.includes("permission") || m.includes("denied") || m.includes("authorized") || m.includes("staff") || m.includes("row-level") || m.includes("jwt") || (error && (error.code === "42501" || error.code === "PGRST301")))
+      return "Not authorized — sign in as staff to manage.";
+    return "error — " + (error && error.message || "read failed");
+  }
+
+  // ---------- resume session (mirrors config.html) ----------
+  (async () => { const { data:{ session } } = await sb.auth.getSession(); if (session) await afterLogin(); })();
+</script>
+
+<!-- =====================================================================
+  WIRING NOTES — backend contract behind this console.
+  =====================================================================
+  STATUS 2026-12-28 — operator auth + the write RPCs below are NOW WIRED into
+  this page (previously a read-only scaffold). Everything is ADDITIVE and must
+  NOT weaken the shared Tournament engine (same DB as Compete). Reference tables
+  are TEXT-keyed on purpose (new events/brackets are config edits).
+
+  ----------------------------------------------------------------------
+  §0 · OPERATOR AUTH + RLS  —  ✅ WIRED
+  ----------------------------------------------------------------------
+    - Supabase email/password (or emailed OTP) sign-in via
+      sb.auth.signInWithPassword / verifyOtp; session persisted
+      (persistSession:true, autoRefreshToken:true) so operators stay logged in.
+    - On load sb.auth.getSession() → afterLogin() (reveals panels, loads data);
+      else the login card shows. Sign-out calls sb.auth.signOut() + reload.
+    - afterLogin() also checks `staff` membership as a UI gate (mirrors
+      config.html). The admin_* RPCs are operator-gated SECURITY DEFINER
+      server-side (the real boundary; see migration
+      20260925130000_rbac_gate_admin_rpcs.sql + the capabilities/presets model).
+    - Logged OUT: no admin_* read fires (all panels sit behind the gate), so
+      nothing spews "Not authorized". Any read that still fails is classified to
+      "Not authorized — sign in as staff to manage."
+
+  ----------------------------------------------------------------------
+  §1 · EVENTS  (panel 1)  —  ✅ FULLY LIVE
+  ----------------------------------------------------------------------
+  Table:  event_types(code pk, name, discipline check forms|weapons,
+          style check traditional|open, discipline_code -> disciplines)
+    read:   admin_event_types() -> (code,name,discipline,style)
+    save:   admin_save_event_type(p_code,p_name,p_discipline,p_style)
+    delete: admin_delete_event_type(p_code)
+  (Same RPCs config.html uses.) disciplines() list shown read-only; on/off
+  lives in panel 3.
+
+  ----------------------------------------------------------------------
+  §2 · AGE BRACKETS / DIVISIONS  (panel 2)  —  ✅ FULLY LIVE
+  ----------------------------------------------------------------------
+  Table:  age_brackets(code pk, min_age, max_age nullable, label)
+    read:   admin_age_brackets() -> (code,label,min_age,max_age)
+    save:   admin_save_age_bracket(p_code,p_label,p_min,p_max)   // p_max null = no cap
+    delete: admin_delete_age_bracket(p_code)
+  Matchmaking resolves a competitor's bracket live from DOB via
+  nmao.age_bracket_of(dob); duels pair same bracket + same declared_rank.
+
+  ----------------------------------------------------------------------
+  §3 · DUEL VARIABLES  (panel 3)
+  ----------------------------------------------------------------------
+    read:  admin_duel_settings() -> ONE jsonb object with keys:
+             duel_watch_to_vote_seconds, duel_response_hours,
+             duel_vote_window_hours, duel_upload_hours, duel_weekly_cap,
+             duel_vote_gate_enabled, duel_vote_window_rounds
+    write: admin_set_duel_setting(p_key, p_value)   // p_value RAW (number|bool)
+             — server validates type+range, rejects unknown keys. UI only ever
+               sends the 7 keys above.
+    discipline on/off: read `disciplines`(code,name,active,sort_order);
+             write admin_set_discipline_active(p_code, p_active).
+
+  ALL LIVE NOW (editing changes real behaviour immediately — green "live now" badge):
+    §3c weekly duel cap        key duel_weekly_cap        (read by nmao.duel_weekly_cap)
+    §3e vote-entry gate        keys duel_vote_gate_enabled + duel_vote_window_rounds
+                               (read live by nmao.competitor_can_vote)
+    §3a duel_watch_to_vote_seconds  (read by cast_duel_vote_as_voter via nmao.duel_cfg_int)
+    §3b duel_vote_window_hours      (submit_duel_video → nmao.duel_cfg_int, mig 20261228170000)
+    §3b duel_response_hours         (request_duel       → nmao.duel_cfg_int, mig 20261228170000)
+    §3b duel_upload_hours           (respond_to_duel    → nmao.duel_cfg_int, mig 20261228170000)
+    §3g discipline on/off      disciplines.active via admin_set_discipline_active
+  The four timing keys fall back to their prior literals (15/48/48/72) if a row is
+  missing; changing a value takes effect on the NEXT duel/vote (verified by a live
+  round-trip 2026-12-28). Legacy note: Compete's own cast_duel_vote() competitor path
+  still uses literal 15 — only the Duel voter path (cast_duel_vote_as_voter) reads the key.
+
+  STILL PENDING (NOT on this page):
+    - password cadence: a pg_cron reschedule + current_duel_password() week-bucket
+      change, not an app_settings flip. Document as a schedule change.
+    - sponsor placement: its own surface (admin_upsert_duel_sponsor is RBAC-gated).
+===================================================================== -->
+</body>
+</html>
