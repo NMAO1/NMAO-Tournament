@@ -158,7 +158,20 @@ function flags(d){
   if(low) s+=`<span class="flag" title="resolved under 6 votes">⚑ low turnout</span>`;
   return s;
 }
+let GATE=false;
+async function toggleGate(){
+  const next=!GATE;
+  const msg = next
+    ? 'Turn the entered-voter gate ON? Only competitors who entered a recent tournament will be able to vote.'
+    : 'Turn the entered-voter gate OFF? Anyone will be able to vote.';
+  if(!confirm(msg)) return;
+  const tg=$('gateToggle'); if(tg) tg.disabled=true;
+  try{ await rpc('admin_set_duel_setting',{ p_key:'duel_vote_gate_enabled', p_value: next });
+       toast(`Entered-voter gate ${next?'ON':'OFF'}.`,'ok'); await load(); }
+  catch(e){ toast(e.message||'Could not change the gate.','err'); if(tg) tg.disabled=false; }
+}
 function renderStats(rows, gate){
+  GATE = !!gate;
   const voting=rows.filter(r=>r.status==='voting');
   const totalVotes=rows.reduce((a,r)=>a+r.total,0);
   const comp=rows.reduce((a,r)=>a+r.competitor_votes,0);
@@ -168,7 +181,8 @@ function renderStats(rows, gate){
     <div class="stat"><div class="k">Open votes</div><div class="v">${voting.length}</div></div>
     <div class="stat"><div class="k">Votes (recent)</div><div class="v">${totalVotes.toLocaleString()}</div></div>
     <div class="stat"><div class="k">Competitor vs spectator</div><div class="v">${compPct}% <small>entered · ${comp.toLocaleString()}/${spec.toLocaleString()}</small></div></div>
-    <div class="stat"><div class="k">Entered-voter gate</div><div class="v" style="font-size:16px;margin-top:8px"><span class="gate ${gate?'on':'off'}">${gate?'ON — competitors only':'OFF — open voting'}</span></div></div>`;
+    <div class="stat"><div class="k">Entered-voter gate</div><div class="v" style="font-size:15px;margin-top:8px"><span class="gate ${gate?'on':'off'}">${gate?'ON — competitors only':'OFF — open voting'}</span><button class="btn sm" id="gateToggle" style="margin-left:8px">Turn ${gate?'OFF':'ON'}</button></div></div>`;
+  const tg=$('gateToggle'); if(tg) tg.onclick=toggleGate;
 }
 function render(rows){
   $('rowCount').textContent = rows.length? `· ${rows.length}`:'';
