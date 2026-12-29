@@ -7,6 +7,7 @@ import { supabase } from "./lib/supabase";
 import Arena from "./screens/Arena";
 import MyDuels from "./screens/MyDuels";
 import Team from "./screens/Team";
+import Merch from "./screens/Merch";
 import Profile from "./screens/Profile";
 import Auth from "./screens/Auth";
 import Onboard from "./screens/Onboard";
@@ -18,12 +19,13 @@ import Onboard from "./screens/Onboard";
 // Hand-rolled tab shell mirrors the Compete app's pattern. Reveal is a modal
 // (reached from a duel result), not a tab — screen stub lives in screens/Reveal.
 // ---------------------------------------------------------------------------
-type Tab = "arena" | "myduels" | "team" | "profile";
+type Tab = "arena" | "myduels" | "team" | "merch" | "profile";
 
 const TABS: { key: Tab; label: string; title: string; icon: string; hue: string }[] = [
   { key: "arena", label: "Arena", title: "The Arena", icon: "⚔️", hue: duelHues.crimson.hi },
   { key: "myduels", label: "My Duels", title: "My Duels", icon: "🥋", hue: duelHues.azure.hi },
-  { key: "team", label: "Team", title: "My Team", icon: "🛡️", hue: duelHues.gold.hi },
+  { key: "team", label: "Team", title: "My Team", icon: "🛡️", hue: duelHues.azure.hi },
+  { key: "merch", label: "Merch", title: "Merch", icon: "🛍️", hue: duelHues.gold.hi },
   { key: "profile", label: "Profile", title: "Profile", icon: "👤", hue: neutrals.text },
 ];
 
@@ -60,6 +62,7 @@ export default function App() {
           : tab === "arena" ? <Arena session={session} onAuth={() => setAuthOpen(true)} />
           : tab === "myduels" ? <MyDuels session={session} onAuth={() => setAuthOpen(true)} />
           : tab === "team" ? <Team session={session} onAuth={() => setAuthOpen(true)} />
+          : tab === "merch" ? <Merch session={session} onAuth={() => setAuthOpen(true)} />
           : <Profile session={session} onAuth={() => setAuthOpen(true)} onBecome={() => setOnboardOpen(true)} />}
       </View>
 
