@@ -116,9 +116,17 @@ no core redesign. Where each piece lands:
 - **Guardrails (thread through)**: minor competitor → gate on the consent ladder (`duel-consent-moderation-model`), funds become **platform credit/gear, never cash**, no sponsor↔minor contact; **duelist accept/decline** before any logo shows (`accepted_by_duelist_at`); brand-safety via the existing creative queue; FTC "Sponsored by" disclosure.
 - **Nothing precludes it today** — offerings/entitlements/config/targeting/review/checkout are generic. New primitives are only: a `competitor_id` in config, the per-competitor read RPC, and the accept/decline field.
 
+### Pricing & broker fee — LOCKED (Brad, 2026-12-29)
+- **Model: sponsor-side broker fee on top. The athlete receives 100% of the sponsorship amount; NMAO adds a flat 5% broker fee charged to the SPONSOR.** Sponsor pays `amount + 5%`; athlete (or their credit/gear allocation) gets the full `amount`; NMAO keeps the 5%.
+  - Example: sponsor backs a duelist for $100 → sponsor is charged **$105**, athlete gets **$100**, NMAO broker fee **$5**.
+- **Rationale:** deliberately chosen over skimming the athlete's side. Because many duelists are **minors**, "the platform takes a cut of money meant for a child" is both an optics and a legal hazard (state child-performer/Coogan trust laws, FTC disclosure). Charging the sponsor as the broker keeps the athlete whole and the fee honest. 5% (vs. the 10–20% market norm and NMAO's own 10% Partner override) is intentionally low — read as principled, not opportunistic.
+- **Transparency requirement:** at checkout the sponsor sees `amount`, the `5%` fee, and the total before paying; the duelist/guardian sees the gross they will receive before accept/decline.
+- **Minors:** the athlete's 100% still routes to **platform credit/gear, never cash** (per the consent model); the 5% is sponsor-side only — nothing is deducted from the minor's balance. Mechanism for minor funds + the broker fee must be confirmed with counsel alongside the COPPA package before this seam ships.
+- **Implementation note (when built):** the 5% is a separate sponsor-charged line item / application-fee-style surcharge in `sponsor-checkout`, NOT a reduction of the duelist payout. The payout primitive pays the full backed amount. Never frame the fee as avoiding store/platform fees. Cross-ref: [[tournament-pricing-model]], [[partner-program-and-pricing]], [[duel-consent-moderation-model]].
+
 ## 5. Open decisions for Brad
 1. **Dueliverse ads**: run `ad_space` video interstitials in the free app (like Compete), or keep Dueliverse ad-light and monetize via store + duelist-sponsor only?
 2. **Local targeting**: sponsor service-area as `lat/lng+radius` (true "near me") vs reuse `states[]`/region?
 3. **House merch** (Dueliverse "Dueliverse" store): in-app Stripe checkout vs link-out like sponsors for v1?
 4. **Sponsor portal**: build self-serve management now, or keep staff-managed via Mission Control for v1?
-5. **Duelist-sponsor**: brand-first or fan-first at launch? one sponsor per duelist or a stack? For minor duelists, hide until guardian consent (recommended) or allow pay-it-forward only?
+5. **Duelist-sponsor**: brand-first or fan-first at launch? one sponsor per duelist or a stack? For minor duelists, hide until guardian consent (recommended) or allow pay-it-forward only? *(Pricing RESOLVED — see §4 "Pricing & broker fee": athlete 100%, +5% sponsor-side broker fee.)*
