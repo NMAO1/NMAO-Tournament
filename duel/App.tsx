@@ -51,7 +51,7 @@ export default function App() {
       {/* Header */}
       <View style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: neutrals.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Text style={{ color: active.hue, fontWeight: "900", fontSize: 18, letterSpacing: 1 }}>{active.title}</Text>
-        <Text style={{ color: hues.gold.base, fontWeight: "900", fontSize: 13, letterSpacing: 2 }}>DUEL</Text>
+        <Text style={{ color: hues.gold.base, fontWeight: "900", fontSize: 13, letterSpacing: 2 }}>DUELIVERSE</Text>
       </View>
 
       {/* Body */}
