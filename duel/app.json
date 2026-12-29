@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "NMAO Duel",
+    "name": "Duel",
     "slug": "nmao-duel",
     "scheme": "nmao-duel",
     "version": "0.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "comment": "PLACEHOLDER brand/ids — revisit once the consumer brand is locked (BLUEPRINT §8). bundle/package = us.nmao.duel pending that decision.",
+    "comment": "Brand LOCKED 2026-12-29: standalone consumer name = \"Duel\" (home-screen + store display). Publisher = NMAO Inc., so bundleIdentifier/package stay under us.nmao.*, and the internal slug + URL scheme keep \"nmao-duel\" on purpose (unique + user-invisible; do NOT shed to a bare \"duel://\" — collision-prone). TODO before submission: (1) confirm App Store / Play listing name availability for \"Duel\" + likely add a disambiguating subtitle e.g. \"Duel — the crowd decides\"; (2) designer icon + splash + screenshots; (3) eas init to set owner (nmao3) + extra.eas.projectId.",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "us.nmao.duel",
