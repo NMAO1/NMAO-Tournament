@@ -39,6 +39,22 @@ export async function joinSchoolByCode(joinCode: string, competitorId?: string):
   return data as { ok: boolean; school?: { id: string; name: string }; status?: string; error?: string };
 }
 
+// "Don't have your code?" school search → candidate schools (no codes revealed).
+export type SchoolMatch = { id: string; name: string; city: string; state: string };
+export async function searchSchool(name: string, city?: string, state?: string): Promise<{ ok: boolean; registered?: boolean; matches?: SchoolMatch[]; error?: string }> {
+  const { data, error } = await supabase.functions.invoke("school-search", { body: { name, city, state } });
+  if (error) return { ok: false, error: error.message };
+  return data as { ok: boolean; registered?: boolean; matches?: SchoolMatch[]; error?: string };
+}
+
+// Competitor confirmed which school is theirs → reveal its join code AND notify
+// the school that someone wants to join their team (best-effort email).
+export async function revealSchoolCode(schoolId: string, competitorId?: string): Promise<{ ok: boolean; registered?: boolean; school?: SchoolMatch; join_code?: string | null; notified?: boolean; error?: string }> {
+  const { data, error } = await supabase.functions.invoke("school-search", { body: { school_id: schoolId, competitor_id: competitorId } });
+  if (error) return { ok: false, error: error.message };
+  return data as { ok: boolean; registered?: boolean; school?: SchoolMatch; join_code?: string | null; notified?: boolean; error?: string };
+}
+
 export type InvitePrefill = {
   status: string;
   expires_at: string | null;
