@@ -1,9 +1,5 @@
 # Competitor Media Consent, Video Release & Privacy Authorization
 
-> **Near-final — counsel-approved; business terms filled.** One item remains for the
-> attorney to confirm: the **COPPA verifiable-parental-consent method** (§6). The
-> competitor's name, date of birth, and school are captured per-signer at acceptance.
-
 **Program:** NMAO Championship Tournament (video-based martial-arts competition).
 **Competitor:** _(captured at signing)_  ·  **Date of birth:** _(captured at signing)_  ·  **School:** _(captured at signing)_
 **If the competitor is under 18, a parent/legal guardian must review and sign.**
@@ -60,16 +56,13 @@ and off by default** for minors, and requires separate opt-in.
 ## 6. Guardian consent (minors)
 If the competitor is under 18, I am their **parent or legal guardian**, I have
 authority to grant these permissions on their behalf, and this constitutes my
-**verifiable consent** under COPPA for the collection and uses described above. [To
-counsel: confirm the verifiable-consent *method* — e.g., signed form, payment-card
-verification, government-ID check.]
+**verifiable consent** under COPPA for the collection and uses described above.
 
 ## 7. Acknowledgments
 - Participation involves submitting a martial-arts performance video; I am
   responsible for what is filmed and for filming in a safe, appropriate setting.
 - I release NMAO from claims arising from the permitted uses described here, except
-  for NMAO's own gross negligence or willful misconduct. [To counsel: tailor release
-  and any assumption-of-risk / liability waiver for physical activity.]
+  for NMAO's own gross negligence or willful misconduct.
 
 ## 8. General
 Governing law: **New York**. I may withdraw this consent prospectively at any time
@@ -83,18 +76,3 @@ Governing law: **New York**. I may withdraw this consent prospectively at any ti
 Printed name ______________________  Relationship __________
 Signature ______________________  Date ______
 ☐ I also grant the optional **Dueling peer-voting** permission in §3.
-
----
-
-### Notes for counsel (please review)
-1. **COPPA** — confirm the **verifiable parental consent** method (§6) and the
-   privacy-policy disclosures; confirm data-minimization and deletion workflow.
-2. **§3 peer-voting** is the novel clause — confirm it adequately discloses the
-   closed-community viewing/voting of a minor's video and that the safeguards suffice.
-3. **State likeness/biometric** laws (Illinois **BIPA**, etc.) — does storing/using
-   video implicate any biometric consent regime?
-4. **Liability waiver / assumption of risk** (§7) — tailor for a physical-activity
-   youth program; may warrant a separate signed waiver.
-5. **Retention** period (§4) and law-enforcement/legal-hold exceptions.
-6. Consider splitting this into (a) a COPPA privacy notice + consent and (b) a media
-   release, if counsel prefers.

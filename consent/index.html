@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<!-- =====================================================================
+  NMAO Duel — guardian consent page (Path B landing surface).
+  SCAFFOLD, pending COUNSEL sign-off. Design: docs/DUEL-GUARDIAN-CONSENT-FLOW.md §8.
+
+  Reached from the tokened link emailed/SMSed to a GUARDIAN
+  (consent.nmao.us/c?token=... → routed here). Self-contained static page:
+    1. reads ?token, calls get-consent-request (read-only; does NOT burn it)
+    2. shows the MASKED child, school, requested gates, release summary
+    3. guardian picks a VPC method + toggles public/commercial scope
+    4. calls submit-consent → child advances past the granted gates
+
+  The full legal text lives in the counsel-reviewed /legal/video-consent-waiver.html
+  and /legal/privacy.html — this page SUMMARISES and links to them, never replaces.
+
+  Backend is env-gated OFF (DUEL_CONSENT_ENABLED) until counsel approves, so the
+  EFs return 501 and this page shows the "not enabled yet" state until then.
+  Fill the CONFIG block below before deploy. The anon key is publishable; no secrets.
+===================================================================== -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Parent / Guardian Approval — NMAO Duel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Source+Serif+Pro:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="https://js.stripe.com/v3/"></script>
+  <style>
+    :root {
+      --gold: #B8862C; --gold-light: #D4A93D; --gold-bright: #F5D462;
+      --ink: #1a1a1a; --ink-soft: #3d3d3d; --paper: #faf7f0; --paper-soft: #f1ebdb; --rule: #d9cfb6;
+      --ok: #2f7d4f; --err: #a33; --font-display: 'Libre Baskerville', Georgia, serif;
+      --font-body: 'Source Serif Pro', Charter, Georgia, serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+    .header { background: #0a0a0a; padding: 1.25rem 1.5rem; border-bottom: 2px solid var(--gold); }
+    .header-inner { max-width: 620px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+    .header-text { font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.18em; background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold-light) 50%, var(--gold) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .container { max-width: 620px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+    h1 { font-family: var(--font-display); font-size: 1.9rem; font-weight: 700; line-height: 1.2; margin-bottom: 0.4rem; }
+    h2 { font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; margin: 2rem 0 0.75rem; }
+    p { margin-bottom: 1rem; color: var(--ink-soft); }
+    a { color: var(--gold); text-decoration: underline; text-underline-offset: 2px; }
+    a:hover { color: var(--ink); }
+    strong { color: var(--ink); font-weight: 600; }
+    .card { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 1.25rem 1.4rem; margin: 1.25rem 0; }
+    .child { display: flex; align-items: baseline; gap: 0.5rem; }
+    .child .name { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--ink); }
+    .child .school { color: var(--ink-soft); font-style: italic; }
+    .callout { background: var(--paper-soft); border-left: 3px solid var(--gold); padding: 0.9rem 1.1rem; margin: 1.25rem 0; font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+    ul { margin: 0 0 1rem 1.25rem; color: var(--ink-soft); } li { margin-bottom: 0.4rem; }
+    .gate { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.9rem 0; border-top: 1px solid var(--rule); }
+    .gate:first-of-type { border-top: 0; }
+    .gate input[type=checkbox] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--gold); flex-shrink: 0; }
+    .gate .g-title { font-weight: 600; color: var(--ink); display: block; }
+    .gate .g-desc { font-size: 0.9rem; color: var(--ink-soft); }
+    label.field { display: block; font-family: var(--font-display); font-size: 0.8rem; font-weight: 700; margin: 1rem 0 0.35rem; }
+    input[type=text] { width: 100%; padding: 0.7rem 0.85rem; font-family: var(--font-body); font-size: 1rem; border: 1px solid var(--ink-soft); border-radius: 8px; background: #fff; }
+    .agree { display: flex; gap: 0.6rem; align-items: flex-start; margin: 1.1rem 0; }
+    .agree input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--gold); flex-shrink: 0; }
+    .agree label { font-size: 0.95rem; color: var(--ink-soft); }
+    .methods { display: grid; gap: 0.75rem; margin: 1rem 0; }
+    .btn { display: block; width: 100%; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 1rem; padding: 0.95rem 1.2rem; border-radius: 10px; border: 0; cursor: pointer; }
+    .btn-primary { background: var(--gold); color: #141210; }
+    .btn-primary:disabled { background: var(--rule); color: #8a8268; cursor: not-allowed; }
+    .btn-ghost { background: #fff; color: var(--ink); border: 1px solid var(--ink-soft); }
+    .muted { font-size: 0.85rem; color: var(--ink-soft); }
+    .center { text-align: center; }
+    .state { display: none; } .state.active { display: block; }
+    .spinner { width: 34px; height: 34px; border: 3px solid var(--rule); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 2rem auto; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .banner { padding: 0.8rem 1rem; border-radius: 8px; margin: 1rem 0; font-size: 0.95rem; }
+    .banner.err { background: #fbeaea; color: var(--err); border: 1px solid #e3b7b7; }
+    .banner.ok { background: #e9f4ee; color: var(--ok); border: 1px solid #b6ddc4; }
+    .big-check { font-size: 3rem; color: var(--ok); text-align: center; margin: 1rem 0 0.5rem; }
+    .footer { max-width: 620px; margin: 0 auto; padding: 2rem 1.5rem; border-top: 1px solid var(--rule); text-align: center; font-size: 0.82rem; color: var(--ink-soft); font-style: italic; }
+  </style>
+</head>
+<body>
+  <header class="header"><div class="header-inner"><span class="header-text">NMAO&nbsp;DUEL</span></div></header>
+
+  <main class="container">
+    <!-- LOADING -->
+    <section id="st-loading" class="state active"><div class="spinner"></div><p class="center muted">Loading this approval…</p></section>
+
+    <!-- NOT ENABLED (backend 501 — pre-counsel) -->
+    <section id="st-disabled" class="state">
+      <h1>Not available yet</h1>
+      <p>Guardian approvals aren't switched on yet. Please check back, or contact <a href="mailto:support@nmao.us">support@nmao.us</a>.</p>
+    </section>
+
+    <!-- INVALID / EXPIRED -->
+    <section id="st-invalid" class="state">
+      <h1>This link can't be used</h1>
+      <p id="invalid-msg">This approval link is invalid or has expired.</p>
+      <p class="muted">Ask your child to send a new approval request from the app, or contact <a href="mailto:support@nmao.us">support@nmao.us</a>.</p>
+    </section>
+
+    <!-- REVIEW + DECIDE -->
+    <section id="st-review" class="state">
+      <h1>A parent/guardian approval is needed</h1>
+      <p class="muted">You're receiving this because a child was signed up for NMAO Duel. Nothing about them is shown publicly until you approve below.</p>
+
+      <div class="card">
+        <div class="child"><span class="name" id="child-name">—</span><span class="school" id="child-school"></span></div>
+      </div>
+
+      <h2>What NMAO Duel is</h2>
+      <p>Martial artists record a short <strong>duel</strong> (a form or weapons routine). Two are matched by age and rank, and the community votes on who performed best. It's built to be safe by design:</p>
+      <ul>
+        <li><strong>No messaging.</strong> No one can contact a competitor — not other competitors, not voters.</li>
+        <li><strong>No full names.</strong> Children show as a first name and last initial only (e.g. "Mia&nbsp;T.").</li>
+        <li><strong>Only preset reactions.</strong> No free typing, so there's nothing to misuse.</li>
+        <li><strong>Fair, close matches</strong> by age and rank, and <strong>moderated</strong> — anything reported is reviewed and can be removed within 24 hours.</li>
+      </ul>
+      <div class="callout">By approving, you confirm you are this child's parent or legal guardian with authority to give these permissions. Full details: <a id="lnk-waiver" href="/legal/video-consent-waiver.html" target="_blank" rel="noopener">Parental Consent &amp; Video Release</a> · <a href="/legal/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</div>
+
+      <h2>What you're approving</h2>
+      <div class="card" id="gates">
+        <!-- data + dueling are implied by approving at all; shown as info -->
+        <div class="gate"><input type="checkbox" checked disabled>
+          <span><span class="g-title">Take part in dueling</span><span class="g-desc">Collect only what's needed to run the duel, and let your child record and be matched for duels. Required to approve.</span></span></div>
+        <div class="gate" id="gate-public-row" style="display:none"><input type="checkbox" id="gate-public">
+          <span><span class="g-title">Let others watch and vote</span><span class="g-desc">Your child's duel video enters the public voting feed so the community can watch and vote. You can turn this off anytime.</span></span></div>
+        <div class="gate" id="gate-commercial-row" style="display:none"><input type="checkbox" id="gate-commercial">
+          <span><span class="g-title">Allow sponsor-supported highlights</span><span class="g-desc">Your child's clips may appear in sponsor-supported highlight reels or the social page. Optional — approval doesn't depend on it.</span></span></div>
+      </div>
+
+      <h2>How you'd like to verify</h2>
+      <p class="muted">Choose one. Either confirms you're the adult guardian.</p>
+      <div class="methods">
+        <button class="btn btn-primary" id="choose-esign">Sign to approve</button>
+        <button class="btn btn-ghost" id="choose-card">Verify with a card — <strong>free, no charge</strong></button>
+      </div>
+      <div id="review-banner"></div>
+    </section>
+
+    <!-- METHOD A: E-SIGN -->
+    <section id="st-esign" class="state">
+      <h1>Sign to approve</h1>
+      <p>Please read the <a href="/legal/video-consent-waiver.html" target="_blank" rel="noopener">Parental Consent &amp; Video Release</a>. Typing your name below is your electronic signature.</p>
+      <label class="field" for="legal-name">Parent / legal guardian full name</label>
+      <input type="text" id="legal-name" autocomplete="name" placeholder="e.g. Jordan Rivera" />
+      <div class="agree"><input type="checkbox" id="esign-agree">
+        <label for="esign-agree">I am the parent or legal guardian of this child, I have authority to consent on their behalf, and I agree to the Parental Consent &amp; Video Release and Privacy Policy.</label></div>
+      <button class="btn btn-primary" id="submit-esign" disabled>Approve &amp; sign</button>
+      <button class="btn btn-ghost" id="back-1" style="margin-top:0.6rem">Back</button>
+      <div id="esign-banner"></div>
+    </section>
+
+    <!-- METHOD B: CARD ($0) -->
+    <section id="st-card" class="state">
+      <h1>Verify with a card</h1>
+      <div class="callout"><strong>You will not be charged.</strong> NMAO Duel is free. We only confirm a parent's card to verify you're an adult.</div>
+      <label class="field">Parent / guardian card</label>
+      <div id="card-element" class="card">Loading secure card field…</div>
+      <button class="btn btn-primary" id="submit-card" disabled>Verify &amp; approve</button>
+      <button class="btn btn-ghost" id="back-2" style="margin-top:0.6rem">Back</button>
+      <div id="card-banner"></div>
+    </section>
+
+    <!-- SUBMITTING -->
+    <section id="st-submitting" class="state"><div class="spinner"></div><p class="center muted">Recording your approval…</p></section>
+
+    <!-- DONE -->
+    <section id="st-done" class="state">
+      <div class="big-check">✓</div>
+      <h1 class="center">You're all set</h1>
+      <p class="center" id="done-msg">Thank you. Your approval has been recorded.</p>
+      <div class="callout">You can change or withdraw this at any time — reply to the email this link came from, or contact <a href="mailto:support@nmao.us">support@nmao.us</a>. See our <a href="/legal/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> for your rights, including deletion.</div>
+    </section>
+  </main>
+
+  <footer class="footer">NMAO Inc. · <a href="mailto:support@nmao.us">support@nmao.us</a></footer>
+
+  <script>
+  // ---- CONFIG (fill before deploy; anon key is publishable, not a secret) ----
+  var CONFIG = {
+    SUPABASE_URL: "https://oxzuavpyoetchwebdejp.supabase.co",
+    SUPABASE_ANON_KEY: "REPLACE_WITH_ANON_KEY",
+    FN_BASE: "https://oxzuavpyoetchwebdejp.functions.supabase.co"
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  function show(id) {
+    var s = document.querySelectorAll(".state");
+    for (var i = 0; i < s.length; i++) s[i].classList.remove("active");
+    $(id).classList.add("active");
+  }
+  function banner(elId, kind, msg) { $(elId).innerHTML = '<div class="banner ' + kind + '">' + msg + "</div>"; }
+
+  function getToken() {
+    var p = new URLSearchParams(location.search);
+    return (p.get("token") || "").trim();
+  }
+
+  async function fn(name, body) {
+    var r = await fetch(CONFIG.FN_BASE + "/" + name, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": CONFIG.SUPABASE_ANON_KEY,
+        "Authorization": "Bearer " + CONFIG.SUPABASE_ANON_KEY
+      },
+      body: JSON.stringify(body || {})
+    });
+    var data = null; try { data = await r.json(); } catch (e) {}
+    return { status: r.status, data: data || {} };
+  }
+
+  var TOKEN = getToken();
+  var REQUEST = null;
+
+  async function load() {
+    if (!TOKEN) { $("invalid-msg").textContent = "This approval link is missing its code."; return show("st-invalid"); }
+    var res = await fn("get-consent-request", { token: TOKEN });
+    if (res.status === 501) return show("st-disabled");
+    if (!res.data.ok) {
+      $("invalid-msg").textContent = res.data.error || "This approval link is invalid or has expired.";
+      return show("st-invalid");
+    }
+    REQUEST = res.data.request;
+    $("child-name").textContent = REQUEST.child_name || "Your child";
+    $("child-school").textContent = REQUEST.school ? "· " + REQUEST.school : "";
+    var gates = REQUEST.gates || [];
+    if (gates.indexOf("public") >= 0) $("gate-public-row").style.display = "flex";
+    if (gates.indexOf("commercial") >= 0) $("gate-commercial-row").style.display = "flex";
+    show("st-review");
+  }
+
+  function collectGrant() {
+    return {
+      public: $("gate-public") ? !!$("gate-public").checked : false,
+      commercial: $("gate-commercial") ? !!$("gate-commercial").checked : false
+    };
+  }
+
+  async function submitEsign() {
+    var name = $("legal-name").value.trim();
+    if (!name || !$("esign-agree").checked) return;
+    show("st-submitting");
+    var res = await fn("submit-consent", {
+      token: TOKEN, method: "esign_release", legal_name: name, grant: collectGrant()
+    });
+    if (res.status === 501) return show("st-disabled");
+    if (!res.data.ok) { show("st-esign"); return banner("esign-banner", "err", res.data.error || "Something went wrong. Please try again."); }
+    finishDone(res.data.gates_granted || []);
+  }
+
+  // ---- Method B: $0 card verification ----
+  var CARD = { stripe: null, elements: null, el: null, clientSecret: null, inited: false };
+  async function initCard() {
+    if (CARD.inited) return;
+    var res = await fn("create-consent-setup-intent", { token: TOKEN });
+    if (res.status === 501) return show("st-disabled");
+    if (!res.data.ok) { return banner("card-banner", "err", res.data.error || "Card verification is unavailable."); }
+    if (typeof Stripe === "undefined") { return banner("card-banner", "err", "Couldn't load the secure card library. Please try the sign option instead."); }
+    CARD.clientSecret = res.data.client_secret;
+    CARD.stripe = Stripe(res.data.publishable_key);
+    CARD.elements = CARD.stripe.elements();
+    CARD.el = CARD.elements.create("card");
+    $("card-element").textContent = "";
+    CARD.el.mount("#card-element");
+    CARD.el.on("change", function (ev) { $("submit-card").disabled = !(ev && ev.complete); });
+    CARD.inited = true;
+  }
+  async function submitCard() {
+    if (!CARD.stripe || !CARD.clientSecret) return;
+    $("submit-card").disabled = true;
+    banner("card-banner", "ok", "Verifying…");
+    var r = await CARD.stripe.confirmCardSetup(CARD.clientSecret, { payment_method: { card: CARD.el } });
+    if (r.error) { $("submit-card").disabled = false; return banner("card-banner", "err", r.error.message || "We couldn't verify the card. No charge was made."); }
+    show("st-submitting");
+    var res = await fn("submit-consent", {
+      token: TOKEN, method: "card_auth_zero", setup_intent_id: r.setupIntent.id, grant: collectGrant()
+    });
+    if (res.status === 501) return show("st-disabled");
+    if (!res.data.ok) { show("st-card"); return banner("card-banner", "err", res.data.error || "Something went wrong. Please try again."); }
+    finishDone(res.data.gates_granted || []);
+  }
+
+  function finishDone(granted) {
+    var pub = granted.indexOf("public") >= 0;
+    $("done-msg").textContent = pub
+      ? "Your child can now take part, and others can watch and vote on their duels. You can change this anytime."
+      : "Your child can now take part in dueling. You can let others watch and vote anytime from this page.";
+    show("st-done");
+  }
+
+  // ---- wiring ----
+  document.addEventListener("DOMContentLoaded", function () {
+    load();
+    $("choose-esign").addEventListener("click", function () { show("st-esign"); });
+    $("choose-card").addEventListener("click", function () { show("st-card"); initCard(); });
+    $("submit-card").addEventListener("click", submitCard);
+    $("back-1").addEventListener("click", function () { show("st-review"); });
+    $("back-2").addEventListener("click", function () { show("st-review"); });
+    function refreshEsignBtn() {
+      $("submit-esign").disabled = !($("legal-name").value.trim() && $("esign-agree").checked);
+    }
+    $("legal-name").addEventListener("input", refreshEsignBtn);
+    $("esign-agree").addEventListener("change", refreshEsignBtn);
+    $("submit-esign").addEventListener("click", submitEsign);
+  });
+  </script>
+</body>
+</html>
