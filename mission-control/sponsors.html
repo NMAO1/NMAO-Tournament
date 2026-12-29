@@ -404,11 +404,11 @@ function renderHouseForm(){
 async function showDetail(id){
   cur=id;
   try{
-    const [sponsors, ads, products, ents, frames, titles, events, prizes] = await Promise.all([
-      rpc('admin_list_sponsors'), rpc('admin_sponsor_ads',{p_sponsor:id}), rpc('admin_sponsor_products',{p_sponsor:id}), rpc('admin_sponsor_entitlements',{p_sponsor:id}), rpc('admin_sponsor_frame',{p_sponsor:id}), rpc('admin_list_titles',{p_sponsor:id}), rpc('duel_events').catch(()=>[]), rpc('admin_list_prizes',{p_sponsor:id}) ]);
+    const [sponsors, ads, products, ents, frames, titles, events, prizes, spot] = await Promise.all([
+      rpc('admin_list_sponsors'), rpc('admin_sponsor_ads',{p_sponsor:id}), rpc('admin_sponsor_products',{p_sponsor:id}), rpc('admin_sponsor_entitlements',{p_sponsor:id}), rpc('admin_sponsor_frame',{p_sponsor:id}), rpc('admin_list_titles',{p_sponsor:id}), rpc('duel_events').catch(()=>[]), rpc('admin_list_prizes',{p_sponsor:id}), rpc('admin_sponsor_spotlight',{p_sponsor:id}).catch(()=>null) ]);
     const s=(sponsors||[]).find(x=>x.id===id); if(!s){ toast('Sponsor not found.','err'); return backToList(); }
     let awards=[]; if(awardsOpen){ awards = await rpc('admin_list_awards',{p_prize:awardsOpen}).catch(()=>[]); }
-    renderDetail(s, ads||[], products||[], ents||[], (frames||[])[0]||null, titles||[], events||[], prizes||[], awards||[]);
+    renderDetail(s, ads||[], products||[], ents||[], (frames||[])[0]||null, titles||[], events||[], prizes||[], awards||[], spot||{});
     $('listView').classList.add('hide'); $('detailView').classList.remove('hide'); window.scrollTo(0,0);
   }catch(e){ toast(e.message||'Could not open sponsor.','err'); }
 }
@@ -422,7 +422,10 @@ function statusButtons(s){
   return b.join(' ');
 }
 
-function renderDetail(s, ads, products, ents, frame, titles, events, prizes, awards){
+function renderDetail(s, ads, products, ents, frame, titles, events, prizes, awards, spot){
+  spot = spot || {};
+  const galleryLines = (Array.isArray(spot.gallery)?spot.gallery:[]).join('\n');
+  const linkLines = (Array.isArray(spot.links)?spot.links:[]).map(l=> (l&&l.url)?((l.label?l.label+' | ':'')+l.url):'').filter(Boolean).join('\n');
   $('detailView').innerHTML = `
   <div class="card">
     <div class="hd"><h2><span class="rail"></span>${esc(s.company_name)} <span class="pill ${esc(s.status)}">${esc(s.status)}</span></h2>
@@ -450,6 +453,21 @@ function renderDetail(s, ads, products, ents, frame, titles, events, prizes, awa
         <div><label>Radius (miles)</label><input id="sa_radius" value="${s.service_radius_miles ?? ''}" placeholder="e.g. 50"/></div>
         <div><label>Local states (2-letter)</label><input id="sa_states" value="${(s.service_states||[]).join(', ')}" placeholder="all off — or NY, NJ"/></div>
         <div class="actions-row"><button class="btn gold sm" data-act="saveServiceArea">Save service area</button></div>
+      </div>
+    </div>
+
+    <div class="subcard">
+      <div class="hd"><h3>◆ Spotlight &amp; placements &nbsp;<span class="muted2">brand-story page, promo code, featured pin — Dueliverse store</span></h3></div>
+      <div class="muted2" style="font-size:11px;margin-bottom:8px">Content shows only when the matching offering is ON above: <b>bio/gallery/links</b> need <b>Sponsor spotlight</b>; the <b>promo code</b> needs <b>Discount code</b>; the logo strip needs <b>Logo / banner</b>. "Featured" pins the sponsor to the top of the store (grants store_featured).</div>
+      <div class="frm" style="padding:0">
+        <div class="full"><label>Spotlight bio</label><textarea id="sp_bio" rows="3" style="width:100%;resize:vertical;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px" placeholder="A short brand story…">${esc(spot.bio||'')}</textarea></div>
+        <div class="full"><label>Gallery image URLs (one per line)</label><textarea id="sp_gallery" rows="2" style="width:100%;resize:vertical;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px" placeholder="https://…/shot1.jpg">${esc(galleryLines)}</textarea></div>
+        <div class="full"><label>Links (one per line — "Label | https://url")</label><textarea id="sp_links" rows="2" style="width:100%;resize:vertical;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px" placeholder="Instagram | https://instagram.com/brand">${esc(linkLines)}</textarea></div>
+        <div><label>Promo code</label><input id="sp_promo" value="${esc(spot.promo_code||'')}" placeholder="DUEL15"/></div>
+        <div><label>Promo blurb</label><input id="sp_promo_blurb" value="${esc(spot.promo_blurb||'')}" placeholder="15% off for NMAO members"/></div>
+        <div><label>Featured in store?</label><select id="sp_featured"><option value="0"${spot.featured?'':' selected'}>No</option><option value="1"${spot.featured?' selected':''}>Yes — pin to top</option></select></div>
+        <div><label>Featured rank (1 = highest)</label><input id="sp_rank" value="${spot.featured_rank ?? 1}" placeholder="1"/></div>
+        <div class="actions-row"><button class="btn gold sm" data-act="saveSpotlight">Save spotlight &amp; placements</button></div>
       </div>
     </div>
 
@@ -695,6 +713,15 @@ document.addEventListener('click', async (e)=>{
         p_radius_miles: isFinite(rad)?rad:null,
         p_states: csv($('sa_states').value).map(x=>x.toUpperCase()) });
       toast('Service area saved.','ok'); return showDetail(cur); }
+    if(act==='saveSpotlight'){
+      const gallery = $('sp_gallery').value.split('\n').map(x=>x.trim()).filter(Boolean);
+      const links = $('sp_links').value.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{
+        const i=line.indexOf('|'); return i>=0 ? {label:line.slice(0,i).trim(), url:line.slice(i+1).trim()} : {label:'', url:line};
+      }).filter(l=>l.url);
+      await rpc('admin_set_sponsor_spotlight',{ p_sponsor:cur, p_bio: val('sp_bio')||null, p_gallery: gallery, p_links: links,
+        p_promo_code: val('sp_promo')||null, p_promo_blurb: val('sp_promo_blurb')||null });
+      await rpc('admin_set_store_featured',{ p_sponsor:cur, p_featured: val('sp_featured')==='1', p_rank: parseInt(val('sp_rank'),10)||1 });
+      toast('Spotlight & placements saved.','ok'); return showDetail(cur); }
 
     if(act==='saveAd'){
       const video=await uploadFile('sponsor-videos',$('ad_video'),'ads');
