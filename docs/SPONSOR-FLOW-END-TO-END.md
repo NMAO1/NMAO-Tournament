@@ -45,10 +45,21 @@ Dueliverse (`duel/`) is now wired to the shared sponsor backend (Compete-mirrore
 
 **Remaining Brad-gated steps (nothing deployed/pushed):** `supabase db push` of the 4 new migrations (…120000 geo, …160000 portal, …180000 store_sponsors, …200000 service-area admin); deploy the `sponsor-billing-portal` EF (now written); `git push origin main`. Integration verified: `duel/` tsc green; migration SQL validated directly (the repo's `validate:schema` has a pre-existing pglite `storage.buckets` shim gap, unrelated to these files).
 
+## Build log — Phase F: remaining placement offerings (2026-12-29, tsc green, DEPLOYED + VERIFIED)
+Dueliverse now renders every placement offering that has a consumer surface:
+- **sponsor_spotlight** — brand-story page (bio/gallery/links) in Merch via `sponsor_spotlight(sponsor)`; **discount_code** — "MEMBER OFFER" promo chip on it.
+- **store_featured** — `store_sponsors()` returns `featured`/`has_spotlight`, pinned top + "★ FEATURED" badge (rank in entitlement config).
+- **logo_banner** — "OUR SPONSORS" logo strip via `logo_banners()`.
+- **title_sponsor** — "This season presented by X" banner (Arena) + "presented by X" on the Reveal header (`title_sponsor_season/event`, pre-existing).
+- **sponsored_prize** — "Your prizes" + Claim in Profile (`my_prizes`/`claim_prize`, pre-existing; fulfillment → dojo).
+- Migrations `…270000` (RPCs/cols + `admin_set_sponsor_spotlight` + `admin_set_store_featured` + live flips), `…280000` (`admin_sponsor_spotlight` staff read); MC editor in `sponsors.html`. Libs `duel/lib/{titles,prizes}.ts`, `duel/components/PrizeList.tsx`.
+- Demo seeds `…290000`/`…300000` populate "Summit Pro Gear" (spotlight/promo/featured/logo/title/prize). Verified in sim: featured pin, spotlight page, DUEL15 chip, logo strip, season banner, prize claim round-trip.
+- **NOT built (no clean in-app surface):** `sponsored_challenge` (ties to the badge engine — its own slice), `giveaway_sampling` / `newsletter_placement` (fulfillment/marketing ops, not an app render).
+
 ## 1. Actors & surfaces
 - **Sponsor (brand)** — self-serve sign-up at `web/app/sponsor/page.tsx` (+ `/return`);
   no post-signup portal yet (managed by staff).
-- **Consumer (voter/competitor)** — sees placements: Store (Compete `app/screens/Store.tsx` ✅ / Dueliverse `duel/screens/Merch.tsx` 🟡 mock), Arena **ad interstitial** (Compete ✅ / Dueliverse ❌), **reveal sponsor** (Compete ✅ / Dueliverse ❌), **sponsor frames** (Compete ✅ / Dueliverse ✅ — equip picker in Profile + clip-pane band, 2026-12-29), leaderboard/logo banner ❌.
+- **Consumer (voter/competitor)** — Dueliverse now renders Store (live), Arena ad card, reveal end-card, sponsor frames, store-featured, logo-banner strip, spotlight page, promo code, season/event title, and prize claim. See §Placements.
 - **Staff (Mission Control)** — `mission-control/sponsors.html` (777 lines): list, entitlements checklist, **creative review queue**, **targeting** (states/region/age) + **segment reach** estimate, products/ads/frames/titles/prizes, **analytics**, apply-tier, set-status.
 - **Public** — `sponsors.html` (marketing/"become a sponsor"); verify it links to `/sponsor`.
 
@@ -70,17 +81,18 @@ Dueliverse (`duel/`) is now wired to the shared sponsor backend (Compete-mirrore
 ### Placements (offering → surface → state)
 | Offering (`sponsor_offerings`) | Surface | Compete | Dueliverse |
 |---|---|---|---|
-| `ad_space` (live) | Arena interstitial video | ✅ `app/lib/duel.ts` `duel_sponsor()`/`_impression()` | ❌ not wired |
-| `product_listing` (live) | Store | ✅ `app/lib/store.ts` `store_products()`+`sponsor_click` | 🟡 `duel/screens/Merch.tsx` **mock** |
-| `reveal_sponsor` | Monthly reveal "presented by" | ✅ `app/lib/revealSponsor.ts` `reveal_sponsor()` | ❌ |
+| `ad_space` (live) | Arena interstitial | ✅ `app/lib/duel.ts` | 🟡 branded card (expo-video rebuild pending) |
+| `product_listing` (live) | Store | ✅ `app/lib/store.ts` | ✅ `duel/screens/Merch.tsx` (live) |
+| `reveal_sponsor` | Reveal "presented by" end-card | ✅ `app/lib/revealSponsor.ts` | ✅ `duel/screens/Reveal.tsx` |
 | `custom_frame` | Equippable branded frame | ✅ `app/lib/frames.ts` | ✅ `duel/lib/frames.ts` + `SponsorFramePicker` + VoteCard band (via additive `duel_sponsor_frames(uuid[])`) |
-| `store_featured` | Pinned top-of-store | ❌ not live | ❌ |
-| `logo_banner` | Store home / leaderboard / header | ❌ not live | ❌ |
-| `sponsor_spotlight` | Brand-story page | ❌ not live (the per-sponsor page now exists in Dueliverse UI) | 🟡 UI exists, not backed |
-| `title_sponsor` | "presented by" on round/season | 🟡 `sponsor_titles` + `admin_set_title`; render TBD | ❌ |
-| `sponsored_prize` | Champion prize | 🟡 `sponsor_prizes` + award/fulfil RPCs | ❌ |
+| `store_featured` (live) | Pinned top-of-store + ★ badge | ❌ | ✅ store_sponsors().featured, Merch |
+| `logo_banner` (live) | "OUR SPONSORS" logo strip | ❌ | ✅ logo_banners(), Merch |
+| `sponsor_spotlight` (live) | Brand-story page (bio/gallery/links) | ❌ | ✅ sponsor_spotlight(), Merch |
+| `title_sponsor` (live) | Season banner (Arena) + Reveal header | 🟡 render TBD | ✅ title_sponsor_season/event |
+| `sponsored_prize` (live) | "Your prizes" + Claim (Profile) | 🟡 render TBD | ✅ my_prizes/claim_prize |
 | `sponsored_challenge` | Branded badge/goal | ❌ | ❌ |
-| `discount_code` / `giveaway_sampling` / `newsletter_placement` | audience | ❌ | ❌ |
+| `discount_code` (live) | "MEMBER OFFER" promo chip on spotlight | ❌ | ✅ sponsor_spotlight() promo |
+| `giveaway_sampling` / `newsletter_placement` | audience/ops (no in-app surface) | ❌ | ❌ ops-only |
 
 ## 3. Gap analysis + phased build plan (lean: Brad+Claude)
 
