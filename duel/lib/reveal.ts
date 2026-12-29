@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import type { SponsorFrame } from "./frames";
 
 // ============================================================
 // Duel reveal data layer (standalone Duel app).
@@ -23,6 +24,8 @@ export type RevealSide = {
   // per-side rating movement at settlement (null for old / draw / no_contest)
   ratingBefore: number | null;
   ratingAfter: number | null;
+  // the competitor's equipped sponsor frame (null when none / sponsor inactive)
+  sponsorFrame: SponsorFrame | null;
 };
 
 export type DuelResult = "challenger" | "opponent" | "draw" | "no_contest" | null;
@@ -65,6 +68,23 @@ const numOrNull = (v: unknown): number | null => {
 const asResult = (v: unknown): DuelResult =>
   v === "challenger" || v === "opponent" || v === "draw" || v === "no_contest" ? v : null;
 
+// The competitor's equipped sponsor frame, defensively coerced from the card's
+// sponsor_frame object (nmao.competitor_card already gates it on an active,
+// custom_frame-entitled sponsor). Null when absent or malformed.
+function toFrame(v: unknown): SponsorFrame | null {
+  const f = rec(v);
+  if (!f.id) return null;
+  return {
+    id: str(f.id),
+    name: str(f.name),
+    logoUrl: strOrNull(f.logo_url),
+    accentColor: str(f.accent_color, "#E9C15A"),
+    label: str(f.label) || str(f.name),
+    imageUrl: strOrNull(f.image_url),
+    animation: str(f.animation, "none"),
+  };
+}
+
 // Build one side from the nested card object + the top-level rating fields.
 // (In the RPC payload the rating-movement columns live at the top level, keyed
 // by side — e.g. challenger_rating_before — not inside the card itself.)
@@ -83,6 +103,7 @@ function toSide(card: unknown, before: unknown, after: unknown): RevealSide {
     rating: num(c.rating, 1200),
     ratingBefore: numOrNull(before),
     ratingAfter: numOrNull(after),
+    sponsorFrame: toFrame(c.sponsor_frame),
   };
 }
 

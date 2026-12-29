@@ -200,12 +200,15 @@ function SponsorEndCard({ sponsor }: { sponsor: RevealSponsor }) {
 }
 
 function Competitor({ side, hue, crowned }: { side: RevealSide; hue: { hi: string; base: string; shadow: string }; crowned: boolean }) {
+  const frame = side.sponsorFrame;
+  // Crown (gold) always wins the ring; a sponsor frame rings the avatar otherwise.
+  const ringColor = crowned ? duelHues.gold.base : frame ? frame.accentColor : hue.base;
   return (
     <View style={{ flex: 1, alignItems: "center" }}>
       <View
         style={{
           width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center",
-          backgroundColor: hue.shadow + "55", borderWidth: 2, borderColor: crowned ? duelHues.gold.base : hue.base,
+          backgroundColor: hue.shadow + "55", borderWidth: 2, borderColor: ringColor,
         }}
       >
         <Text style={{ color: crowned ? duelHues.gold.hi : hue.hi, fontSize: 24, fontWeight: "900" }}>
@@ -227,6 +230,25 @@ function Competitor({ side, hue, crowned }: { side: RevealSide; hue: { hi: strin
         <Text style={{ color: hue.hi, fontSize: 9, letterSpacing: 0.5, textTransform: "uppercase", textAlign: "center", marginTop: 2 }} numberOfLines={1}>
           {side.rank}
         </Text>
+      ) : null}
+      {frame ? (
+        <View
+          style={{
+            flexDirection: "row", alignItems: "center", gap: 4, marginTop: 5,
+            paddingHorizontal: 7, paddingVertical: 3, borderRadius: 999,
+            backgroundColor: frame.accentColor + "1F", borderWidth: 1, borderColor: frame.accentColor + "66",
+            maxWidth: "100%",
+          }}
+        >
+          {frame.logoUrl ? (
+            <Image source={{ uri: frame.logoUrl }} style={{ width: 12, height: 12, borderRadius: 3 }} />
+          ) : (
+            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: frame.accentColor }} />
+          )}
+          <Text style={{ color: frame.accentColor, fontSize: 8, fontWeight: "800", letterSpacing: 0.3 }} numberOfLines={1}>
+            {frame.label}
+          </Text>
+        </View>
       ) : null}
     </View>
   );
