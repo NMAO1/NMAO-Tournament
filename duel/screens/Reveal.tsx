@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator, ScrollView, Animated } from "react-native";
+import { Image, Linking } from "react-native";
 import { neutrals, duelHues, status } from "@nmao/design-tokens";
 import { duelReveal, type DuelVerdict, type RevealSide } from "../lib/reveal";
+import { revealSponsor, type RevealSponsor } from "../lib/sponsor";
 
 // ============================================================
 // The duel Reveal — a modal reached from a settled duel (NOT a tab). It unveils
@@ -76,6 +78,9 @@ function Verdict({ verdict: v, onClose }: { verdict: DuelVerdict; onClose: () =>
 
   // Suspense beat: hold "the crowd has decided…" before the payoff lands.
   const [revealed, setRevealed] = useState(false);
+  // End-card sponsor (reveal_sponsor) — the reveal's bookend placement.
+  const [sponsor, setSponsor] = useState<RevealSponsor | null>(null);
+  useEffect(() => { let a = true; revealSponsor().then((s) => { if (a) setSponsor(s); }); return () => { a = false; }; }, []);
   const pop = useRef(new Animated.Value(0)).current;
   const glow = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -157,11 +162,40 @@ function Verdict({ verdict: v, onClose }: { verdict: DuelVerdict; onClose: () =>
           </View>
         ) : null}
 
+        {revealed && sponsor ? <SponsorEndCard sponsor={sponsor} /> : null}
+
         <View style={{ alignSelf: "stretch", marginTop: 26 }}>
           <Solid label="Done" onPress={onClose} full />
         </View>
       </ScrollView>
     </Shell>
+  );
+}
+
+// reveal_sponsor end-card — a tasteful "presented by" bookend under the verdict.
+// Brand color drives the accent; "Shop" links out (no in-app checkout, v1).
+function SponsorEndCard({ sponsor }: { sponsor: RevealSponsor }) {
+  const accent = sponsor.color || duelHues.gold.base;
+  return (
+    <View style={{ alignSelf: "stretch", marginTop: 26, borderRadius: 16, borderWidth: 1, borderColor: accent + "55", backgroundColor: neutrals.surface, padding: 16, alignItems: "center", gap: 8 }}>
+      <Text style={{ color: neutrals.muted2, fontSize: 9, letterSpacing: 2, textTransform: "uppercase" }}>Presented by</Text>
+      {sponsor.logoUrl ? (
+        <Image source={{ uri: sponsor.logoUrl }} style={{ width: 72, height: 72, borderRadius: 12 }} resizeMode="contain" />
+      ) : null}
+      <Text style={{ color: neutrals.text, fontWeight: "900", fontSize: 17 }}>{sponsor.name}</Text>
+      {sponsor.message || sponsor.tagline ? (
+        <Text style={{ color: neutrals.muted, fontSize: 13, textAlign: "center", lineHeight: 19, maxWidth: 280 }}>{sponsor.message || sponsor.tagline}</Text>
+      ) : null}
+      {sponsor.offer ? (
+        <Text style={{ color: accent, fontSize: 13, fontWeight: "800", textAlign: "center" }}>{sponsor.offer}</Text>
+      ) : null}
+      {sponsor.storeUrl ? (
+        <TouchableOpacity onPress={() => Linking.openURL(sponsor.storeUrl!).catch(() => {})} activeOpacity={0.85}
+          style={{ marginTop: 4, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 22, backgroundColor: accent }}>
+          <Text style={{ color: "#141210", fontWeight: "800", fontSize: 13 }}>Shop {sponsor.name} ›</Text>
+        </TouchableOpacity>
+      ) : null}
+    </View>
   );
 }
 

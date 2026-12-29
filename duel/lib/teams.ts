@@ -43,6 +43,24 @@ export async function myCompetitors(): Promise<MyCompetitor[]> {
     `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`));
 }
 
+// The viewer's team school id — the first competitor they ARE that has a
+// confirmed school attachment (competitors.school_id set). Null for a pure
+// voter or an unattached competitor. Drives the Merch "near your team" local-
+// sponsor badge (Phase C geo: store_products_near keys on this school).
+export async function mySchoolId(): Promise<string | null> {
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user?.id;
+  if (!uid) return null;
+  const { data } = await supabase
+    .from("competitors")
+    .select("school_id")
+    .eq("auth_user_id", uid)
+    .not("school_id", "is", null)
+    .limit(1)
+    .maybeSingle();
+  return (data?.school_id as string | undefined) ?? null;
+}
+
 // School attachment state for a competitor (drives the Team-tab gate).
 export type TeamMembership = { status: "confirmed" | "pending" | "none" | "forbidden"; school_name?: string | null };
 

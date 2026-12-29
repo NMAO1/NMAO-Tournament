@@ -4,8 +4,15 @@ import type { Session } from "@supabase/supabase-js";
 import { neutrals, duelHues, status } from "@nmao/design-tokens";
 import type { Choice, QueueDuel } from "../lib/duel";
 import { spectatorQueue, castVoteAsVoter } from "../lib/duel";
+import { duelSponsor, type Sponsor } from "../lib/sponsor";
 import { mockDuels } from "../lib/mockDuels";
 import VoteCard from "../components/VoteCard";
+import SponsorAd from "../components/SponsorAd";
+
+// Frequency cap: show the Arena sponsor interstitial at most once per app
+// session. Tune here (e.g. a timestamp gate for once-per-N-minutes, or a
+// vote counter for once-per-N-duels) — the ad itself stays unchanged.
+let adShownThisSession = false;
 
 // The Arena (hero vote feed). Signed-in → the LIVE spectator queue
 // (duel_spectator_queue); votes are REAL (cast_duel_vote_as_voter). Signed-out →
@@ -15,6 +22,17 @@ export default function Arena({ session, onAuth }: { session: Session | null; on
   const [duels, setDuels] = useState<QueueDuel[]>([]);
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState("");
+  const [ad, setAd] = useState<Sponsor | null>(null);
+
+  // Prefetch one targeted sponsor for the interstitial — once per session.
+  useEffect(() => {
+    if (adShownThisSession) return;
+    let alive = true;
+    duelSponsor(session?.user?.id ?? null).then((s) => {
+      if (alive && s) { adShownThisSession = true; setAd(s); }
+    });
+    return () => { alive = false; };
+  }, [session?.user?.id]);
 
   const load = useCallback(async () => {
     if (!session) { setDuels([]); return; }
@@ -39,6 +57,8 @@ export default function Arena({ session, onAuth }: { session: Session | null; on
 
   return (
     <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
+      {ad ? <SponsorAd sponsor={ad} onDone={() => setAd(null)} /> : null}
+
       <Text style={{ color: neutrals.text, fontWeight: "900", fontSize: 22 }}>Watch. Vote. Decide.</Text>
       <Text style={{ color: neutrals.muted, fontSize: 14, lineHeight: 20 }}>
         The crowd decides every duel. Watch both sides, then call it.

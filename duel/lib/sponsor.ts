@@ -1,0 +1,120 @@
+import { supabase } from "./supabase";
+
+// =====================================================================
+// Dueliverse — sponsor reads. Mirrors the Compete app's sponsor calls
+// (app/lib/store.ts + app/lib/duel.ts) against the SAME shared backend, so
+// sponsor placements light up in Dueliverse too. All RPCs are anon+auth
+// granted; everything here is best-effort and degrades to empty/null.
+// =====================================================================
+
+// ---- Store (product_listing) -----------------------------------------
+export type StoreProduct = {
+  id: string;
+  sponsorId: string;
+  sponsorName: string;
+  sponsorLogo: string | null;
+  name: string;
+  description: string | null;
+  imageUrl: string | null;
+  priceDisplay: string | null;
+  productUrl: string;
+  nearTeam?: boolean;
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapProduct(p: any): StoreProduct {
+  return {
+    id: p.id, sponsorId: p.sponsor_id, sponsorName: p.sponsor_name, sponsorLogo: p.sponsor_logo ?? null,
+    name: p.name, description: p.description ?? null, imageUrl: p.image_url ?? null,
+    priceDisplay: p.price_display ?? null, productUrl: p.product_url, nearTeam: !!p.near_team,
+  };
+}
+
+export async function storeProducts(): Promise<StoreProduct[]> {
+  const { data, error } = await supabase.rpc("store_products");
+  if (error || !data) return [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data as any[]).map(mapProduct);
+}
+
+// Phase C — local-aware store read. Same products as storeProducts(), but each
+// carries nearTeam (the sponsor's service area covers the viewer's team school:
+// within radius OR team-state ∈ service_states). Falls back to store_products()
+// when the geo RPC (store_products_near) isn't deployed yet, so the directory
+// still works pre-deploy — just without the "near your team" badge.
+export async function storeProductsNear(schoolId: string | null): Promise<StoreProduct[]> {
+  const { data, error } = await supabase.rpc("store_products_near", { p_school_id: schoolId });
+  if (error) return storeProducts(); // RPC not deployed yet → graceful fallback
+  if (!data) return [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data as any[]).map(mapProduct);
+}
+
+// A sponsor's public profile (Phase B — sponsor_spotlight). Lets the directory
+// show tagline/website and surface sponsors even with zero products.
+export type StoreSponsor = {
+  id: string;
+  name: string;
+  logoUrl: string | null;
+  tagline: string | null;
+  website: string | null;
+  productCount: number;
+};
+
+export async function storeSponsors(): Promise<StoreSponsor[]> {
+  const { data, error } = await supabase.rpc("store_sponsors");
+  if (error || !data) return [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data as any[]).map((s) => ({
+    id: s.id, name: s.name, logoUrl: s.logo_url ?? null, tagline: s.tagline ?? null,
+    website: s.website ?? null, productCount: Number(s.product_count ?? 0),
+  }));
+}
+
+// Fire-and-forget click tracking (store product tap or ad "Learn more").
+export async function sponsorClick(kind: "ad_click" | "product_click", opts: { adId?: string; productId?: string }): Promise<void> {
+  try { await supabase.rpc("sponsor_click", { p_kind: kind, p_ad: opts.adId ?? null, p_product: opts.productId ?? null }); } catch { /* best-effort */ }
+}
+
+// ---- Arena ad (ad_space) ---------------------------------------------
+export type Sponsor = { id: string; name: string; tagline: string | null; videoUrl: string; clickUrl: string | null; minSeconds: number; logoUrl: string | null };
+
+// One weighted-random active sponsor targeted to the viewer, or null when
+// there's nothing to show (so the ad is simply skipped).
+export async function duelSponsor(viewerId?: string | null, event?: string | null): Promise<Sponsor | null> {
+  const { data, error } = await supabase.rpc("duel_sponsor", { p_viewer: viewerId ?? null, p_event: event ?? null });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const row = (Array.isArray(data) ? data[0] : data) as any;
+  if (error || !row || !row.video_url) return null;
+  return { id: row.id, name: row.name, tagline: row.tagline ?? null, videoUrl: row.video_url, clickUrl: row.click_url ?? null, minSeconds: Number(row.min_seconds ?? 3), logoUrl: row.logo_url ?? null };
+}
+
+export async function sponsorImpression(id: string): Promise<void> {
+  try { await supabase.rpc("duel_sponsor_impression", { p_id: id }); } catch { /* best-effort */ }
+}
+
+export async function sponsorAdWatch(adId: string, kind: "ad_view" | "ad_complete" | "ad_skip", seconds?: number): Promise<void> {
+  try { await supabase.rpc("sponsor_ad_watch", { p_ad: adId, p_kind: kind, p_seconds: seconds != null ? Math.round(seconds) : null }); } catch { /* best-effort */ }
+}
+
+// ---- Reveal sponsor (reveal_sponsor) ---------------------------------
+export type RevealSponsor = {
+  name: string;
+  logoUrl: string | null;
+  tagline: string | null;
+  color: string;
+  message: string | null;
+  offer: string | null;
+  storeUrl: string | null;
+};
+
+export async function revealSponsor(viewer?: string | null): Promise<RevealSponsor | null> {
+  const { data, error } = await supabase.rpc("reveal_sponsor", { p_viewer: viewer ?? null });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const row = (Array.isArray(data) ? data[0] : data) as any;
+  if (error || !row || !row.name) return null;
+  return {
+    name: row.name, logoUrl: row.logo_url ?? null, tagline: row.tagline ?? null,
+    color: row.color || "#E6B93F", message: row.message ?? null, offer: row.offer ?? null, storeUrl: row.store_url ?? null,
+  };
+}
