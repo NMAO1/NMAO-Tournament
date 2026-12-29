@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dueliverse — Sponsors</title>
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+  const SUPABASE_URL = 'https://oxzuavpyoetchwebdejp.supabase.co';
+  const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im94enVhdnB5b2V0Y2h3ZWJkZWpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU5NjgyNjUsImV4cCI6MjEwMTU0NDI2NX0.SEBXeo_FqsyqV8xS5dwaGymXI6mYPy8-9uMAgaX4fhg';
+  window.__mc = { createClient, SUPABASE_URL, ANON };
+</script>
+<style>
+  :root{ --bg:#0b0b0d; --panel:#141416; --panel2:#1a1a1e; --line:#26262b; --text:#F5F0E8; --muted:#9a938a; --muted2:#6b655c;
+    --gold:#E6B93F; --gold-soft:#FFE488; --gold-deep:#9C7A22; --success:#5DCAA5; --danger:#E07070;
+    --spectrum:linear-gradient(180deg,#1F7BFF 0%,#A32BF7 50%,#FF2E3B 100%); }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(120% 80% at 50% -10%,#141220 0%,var(--bg) 60%);color:var(--text);
+       font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;line-height:1.5;padding:22px}
+  .wrap{max-width:1060px;margin:0 auto}
+  .serif{font-family:Georgia,'Times New Roman',serif}
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:7px 13px;border-radius:9px;font-size:13px;cursor:pointer;text-decoration:none;display:inline-block}
+  .btn:hover{border-color:#3a3a40}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.gold{border:none;color:#141210;background:linear-gradient(160deg,var(--gold-soft),var(--gold) 55%,var(--gold-deep));box-shadow:inset 0 1px 0 rgba(255,255,255,.4);font-weight:600}
+  .btn.danger{border-color:#4a2b2b;color:#E9A0A0;background:#1c1414}
+  .btn.sm{padding:5px 9px;font-size:12px}
+  .hide{display:none!important}
+  .login{max-width:360px;margin:12vh auto 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px}
+  .login h1{font-size:18px;margin:0 0 4px} .login p{color:var(--muted);font-size:13px;margin:0 0 16px}
+  .login label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+  .login input{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:14px}
+  .login .btn{width:100%;margin-top:16px;justify-content:center;text-align:center}
+  .msg{font-size:12.5px;margin-top:10px;min-height:16px} .msg.err{color:var(--danger)} .msg.ok{color:var(--success)}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .brand{display:flex;align-items:center;gap:11px}
+  .yy{width:26px;height:26px;border-radius:50%;background:conic-gradient(#F5F0E8 0 50%,#141210 0 100%);border:1px solid var(--gold)}
+  .brand h1{font-size:16px;margin:0} .brand small{color:var(--muted);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+  .actions{display:flex;gap:8px;align-items:center}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:18px}
+  .card > .hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .hd h2{font-size:14px;margin:0;display:flex;align-items:center;gap:9px}
+  .hd .sub{font-size:12px;color:var(--muted);max-width:520px;text-align:right}
+  .rail{width:4px;height:15px;border-radius:2px;background:var(--spectrum)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;padding:9px 14px;border-bottom:1px solid var(--line)}
+  td{padding:10px 14px;border-bottom:1px solid #202024;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .empty{padding:22px;color:var(--muted2);text-align:center;font-size:13px}
+  .rowbtns{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+  .num{font-variant-numeric:tabular-nums}
+  .pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;text-transform:capitalize}
+  .pill.pending{background:rgba(230,185,63,.14);color:var(--gold-soft);border:1px solid var(--gold-deep)}
+  .pill.active{background:rgba(93,202,165,.14);color:#a9f0c1;border:1px solid #2b4a3a}
+  .pill.suspended{background:rgba(230,185,63,.10);color:#d9c58a;border:1px solid #5a4a22}
+  .pill.rejected{background:rgba(224,112,112,.12);color:#E9A0A0;border:1px solid #4a2b2b}
+  .pill.lapsed{background:rgba(120,120,130,.14);color:#b7b2aa;border:1px solid #3a3a40}
+  .revprev{display:flex;gap:10px;flex-wrap:wrap}
+  .revcard{width:150px;min-height:154px;border-radius:14px;padding:16px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(120% 90% at 50% 44%,#16121a 0%,#0a0908 66%,#060505 100%);box-shadow:inset 0 0 0 1px rgba(230,185,63,.1)}
+  .name b{font-size:13.5px} .name small{display:block;color:var(--muted);font-size:11.5px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 16px;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:560px;z-index:80}
+  .toast.err{border-color:#4a2b2b;color:#E9A0A0} .toast.ok{border-color:#2b4a3a;color:#a9f0c1}
+  .foot-note{margin-top:12px;color:var(--muted2);font-size:11.5px;text-align:center}
+  /* forms */
+  .frm{padding:16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+  .frm .full{grid-column:1/-1}
+  .frm label{display:block;font-size:11px;color:var(--muted);margin:0 0 4px;text-transform:uppercase;letter-spacing:.4px}
+  .frm input,.frm select,.frm textarea{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px;font-family:inherit}
+  .frm textarea{min-height:52px;resize:vertical}
+  .frm .actions-row{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;margin-top:2px}
+  .subcard{background:#101013;border:1px solid var(--line);border-radius:12px;margin:14px 18px}
+  .subcard .hd{padding:11px 15px;border-bottom:1px solid var(--line)} .subcard .hd h3{margin:0;font-size:12.5px}
+  .thumb{width:52px;height:32px;border-radius:6px;object-fit:cover;background:#000;border:1px solid var(--line);vertical-align:middle}
+  .muted{color:var(--muted)} .muted2{color:var(--muted2)}
+
+  /* plain-language help chips — hover or tap the "?" for a manager-friendly explanation */
+  .hint{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;
+    border:1px solid var(--gold-deep,#9C7A22);background:rgba(230,185,63,.18);color:var(--gold-soft,#FFE488);font-size:11px;font-weight:800;
+    cursor:help;position:relative;vertical-align:middle;margin-left:6px;line-height:1;flex:none;user-select:none;
+    box-shadow:0 0 0 2px rgba(230,185,63,.10)}
+  .hint:hover,.hint:focus{background:var(--gold,#E6B93F);border-color:var(--gold,#E6B93F);color:#141210;box-shadow:0 0 0 3px rgba(230,185,63,.22);outline:none}
+  .hint::after{content:attr(data-tip);position:absolute;left:0;top:160%;
+    width:max-content;max-width:250px;background:#0e0e12;border:1px solid var(--line,#26262b);border-radius:9px;
+    padding:9px 12px;font-size:12px;font-weight:400;line-height:1.5;color:var(--text,#F5F0E8);text-align:left;white-space:normal;
+    box-shadow:0 8px 28px rgba(0,0,0,.6);opacity:0;visibility:hidden;transition:opacity .12s;z-index:60;pointer-events:none}
+  .hint.r::after{left:auto;right:0}
+  .hint:hover::after,.hint:focus::after{opacity:1;visibility:visible}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="login" id="loginCard">
+    <h1 class="serif">Sponsors</h1>
+    <p>Sign in with your NMAO staff account.</p>
+    <label>Email</label><input id="email" type="email" autocomplete="username" />
+    <div id="pwWrap"><label>Password</label><input id="password" type="password" autocomplete="current-password" /></div>
+    <div id="codeWrap" class="hide"><label>6-digit code (emailed)</label><input id="code" inputmode="numeric" maxlength="6" /></div>
+    <button class="btn gold" id="loginBtn">Sign in</button>
+    <button class="btn" id="codeToggle" style="width:100%;margin-top:8px">Email me a code instead</button>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+
+  <div id="console" class="hide">
+    <header>
+      <div class="brand"><span class="yy"></span><div><h1 class="serif">Sponsors</h1><small>Dueliverse · Mission Control</small></div></div>
+      <div class="actions">
+        <a class="btn" href="./duel.html">← Dueliverse console</a>
+        <a class="btn" href="./duel-config.html">Config</a>
+        <a class="btn" href="./moderation.html">Moderation</a>
+        <a class="btn" href="./sponsors.html">Tournament sponsors →</a>
+        <button class="btn" id="signoutBtn">Sign out</button>
+      </div>
+    </header>
+
+    <!-- ================= LIST VIEW ================= -->
+    <div id="listView">
+      <div class="card">
+        <div class="hd"><h2><span class="rail"></span>Sponsors <span class="hint" tabindex="0" role="note" aria-label="Companies sponsoring the league. Click one to manage what they get, build orders, and review their ads." data-tip="Companies sponsoring the league. Click one to manage what they get, build orders, and review their ads.">?</span></h2>
+          <button class="btn gold sm" data-act="addSponsorToggle">+ Add sponsor</button></div>
+        <div id="addSponsorForm" class="frm hide"></div>
+        <table><thead><tr><th>Company</th><th style="width:104px">Status</th><th style="width:110px">Tier</th>
+          <th style="width:60px">Ads</th><th style="width:74px">Products</th><th style="width:88px">Impr.</th><th style="width:74px">Clicks</th><th style="width:110px"></th></tr></thead>
+          <tbody id="sponsorsBody"></tbody></table>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2><span class="rail"></span>Reveal creative review <span class="hint" tabindex="0" role="note" aria-label="Sponsor videos and artwork awaiting your approval before they appear in the monthly reveal." data-tip="Sponsor videos and artwork awaiting your approval before they appear in the monthly reveal.">?</span></h2>
+          <div class="sub">The monthly-reveal bookends (pre-roll &amp; end-card). Preview exactly what a competitor will see, then approve. Any edit sends it back to pending — and a creative only shows once it's <b>approved</b>, its sponsor is <b>active</b>, and it's enabled.</div></div>
+        <div id="reviewBody" style="padding:6px 18px 16px"></div>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2><span class="rail"></span>House ads <span class="hint" tabindex="0" role="note" aria-label="Your own promotional spots (not a paid sponsor) that fill ad slots when no sponsor is booked." data-tip="Your own promotional spots (not a paid sponsor) that fill ad slots when no sponsor is booked.">?</span></h2>
+          <div class="sub">NMAO's own promos — shown in the Arena when no paid sponsor is live, so the slot is never wasted.</div></div>
+        <div id="houseForm" class="frm"></div>
+        <table><thead><tr><th>Name</th><th style="width:60px">Clip</th><th style="width:70px">Weight</th><th style="width:70px">Active</th><th style="width:88px">Impr.</th><th style="width:120px"></th></tr></thead>
+          <tbody id="houseBody"></tbody></table>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2><span class="rail"></span>Analytics <span class="hint" tabindex="0" role="note" aria-label="How sponsor placements are performing — impressions and clicks — so you can show sponsors their value." data-tip="How sponsor placements are performing — impressions and clicks — so you can show sponsors their value.">?</span></h2>
+          <div class="sub">Views (times the ad was watched), completion rate, avg watch time, clicks &amp; CTR per sponsor.</div></div>
+        <table><thead><tr><th>Company</th><th style="width:88px">Status</th><th style="width:70px">Views</th><th style="width:84px">Completed</th><th style="width:74px">Compl.%</th><th style="width:60px">Avg s</th><th style="width:74px">Ad clicks</th><th style="width:58px">CTR</th><th style="width:92px">Product clicks</th></tr></thead>
+          <tbody id="analyticsBody"></tbody></table>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2><span class="rail"></span>Tiers &amp; pricing <span class="hint" tabindex="0" role="note" aria-label="The sponsorship packages and their prices that you sell to sponsors." data-tip="The sponsorship packages and their prices that you sell to sponsors.">?</span></h2>
+          <div class="sub">Just set a monthly price — that's all it takes to make a plan sellable; checkout builds the Stripe price automatically. The Stripe price ID is optional (only if you'd rather point at a fixed price you made in Stripe).</div></div>
+        <table><thead><tr><th>Tier</th><th style="width:120px">Monthly $</th><th>Stripe price ID <span class="muted2">(optional)</span></th><th style="width:80px"></th></tr></thead>
+          <tbody id="tiersBody"></tbody></table>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2><span class="rail"></span>Offerings catalog <span class="hint" tabindex="0" role="note" aria-label="The full menu a sponsor can buy — frames, ads, prizes, title sponsorship — used to build their order." data-tip="The full menu a sponsor can buy — frames, ads, prizes, title sponsorship — used to build their order.">?</span></h2>
+          <button class="btn gold sm" data-act="addOfferingToggle">+ Add offering</button></div>
+        <div style="padding:0 18px;color:var(--muted);font-size:12px">Your à-la-carte menu — edit prices &amp; thumbnails here (no code needed). "Live" means the offering's in-app surface is built and it can be sold.</div>
+        <div id="addOfferingForm" class="frm hide"></div>
+        <table><thead><tr><th>Offering</th><th style="width:100px">Thumb</th><th style="width:96px">Category</th><th style="width:110px">Price</th><th style="width:96px">Billing</th><th style="width:60px">Live</th><th style="width:150px"></th></tr></thead>
+          <tbody id="catalogBody"></tbody></table>
+      </div>
+
+      <div class="foot-note">Staff-gated. Ads &amp; products go live only after a sponsor is <b>active</b>. Tournament suite — separate product from the membership platform.</div>
+    </div>
+
+    <!-- ================= DETAIL VIEW ================= -->
+    <div id="detailView" class="hide"></div>
+  </div>
+</div>
+
+<script type="module">
+const { createClient, SUPABASE_URL, ANON } = window.__mc;
+const sb = createClient(SUPABASE_URL, ANON, { auth: { persistSession:true, autoRefreshToken:true } });
+const PRODUCT = 'dueliverse';  // this console manages the Dueliverse sponsorship program (Tournament → sponsors.html)
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const val = id => { const el=$(id); return el ? el.value.trim() : ''; };
+function setMsg(id,t,cls){ const el=$(id); if(el){ el.textContent=t; el.className='msg '+(cls||''); } }
+let toastT; function toast(t,cls){ let el=document.querySelector('.toast'); if(!el){el=document.createElement('div');document.body.appendChild(el);} el.className='toast '+(cls||''); el.textContent=t; clearTimeout(toastT); toastT=setTimeout(()=>el.remove(),4200); }
+
+async function rpc(fn,args){ const {data,error}=await sb.rpc(fn,args||{}); if(error) throw new Error(error.message); return data; }
+async function uploadFile(bucket, fileEl, prefix){
+  const f = fileEl && fileEl.files && fileEl.files[0]; if(!f) return null;
+  const ext = (f.name.split('.').pop()||'bin').toLowerCase();
+  const path = `${prefix}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await sb.storage.from(bucket).upload(path, f, { contentType: f.type, upsert:false });
+  if(error) throw new Error(error.message);
+  return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+}
+
+/* ---------- auth (mirrors judges/config/live) ---------- */
+let codeMode=false;
+$('codeToggle').onclick = async () => {
+  const email=val('email');
+  if(codeMode){ codeMode=false; $('pwWrap').classList.remove('hide'); $('codeWrap').classList.add('hide'); $('codeToggle').textContent='Email me a code instead'; $('loginBtn').textContent='Sign in'; return; }
+  if(!email) return setMsg('loginMsg','Enter your email first.','err');
+  const { error } = await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser:false } });
+  if(error) return setMsg('loginMsg',error.message,'err');
+  codeMode=true; $('pwWrap').classList.add('hide'); $('codeWrap').classList.remove('hide'); $('codeToggle').textContent='Use password instead'; $('loginBtn').textContent='Verify code';
+  setMsg('loginMsg','Code sent — check your email.','ok');
+};
+async function doLogin(){
+  const email=val('email'); $('loginBtn').disabled=true;
+  try{
+    if(codeMode){ const {error}=await sb.auth.verifyOtp({ email, token:val('code'), type:'email' }); if(error) throw error; }
+    else { const {error}=await sb.auth.signInWithPassword({ email, password:$('password').value }); if(error) throw error; }
+    await afterLogin();
+  }catch(e){ setMsg('loginMsg', e.message||'Sign-in failed.','err'); }
+  finally{ $('loginBtn').disabled=false; }
+}
+$('loginBtn').onclick = doLogin;
+$('password').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+$('code').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+$('signoutBtn').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+async function afterLogin(){
+  const { data:{ user } } = await sb.auth.getUser();
+  if(!user) return setMsg('loginMsg','Session expired — sign in again.','err');
+  const { data:staff } = await sb.from('staff').select('id').eq('auth_user_id', user.id).maybeSingle();
+  if(!staff){ await sb.auth.signOut(); return setMsg('loginMsg','This account is not NMAO staff.','err'); }
+  $('loginCard').classList.add('hide'); $('console').classList.remove('hide');
+  await load();
+}
+
+/* ---------- state + load ---------- */
+let TIERS=[], CATALOG=[], cur=null, awardsOpen=null, targetOpen=null;
+const csv = s => String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
+function tierName(id){ const t=TIERS.find(x=>x.id===id); return t?t.name:'—'; }
+function tierOptions(sel){ return `<option value="">— tier —</option>`+TIERS.map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${esc(t.name)}</option>`).join(''); }
+const n = v => Number(v||0).toLocaleString();
+
+async function load(){
+  try{
+    const [sponsors, tiers, analytics, house, catalog, review] = await Promise.all([
+      rpc('admin_list_sponsors',{p_product:PRODUCT}), rpc('admin_list_tiers'), rpc('admin_sponsor_analytics'), rpc('admin_house_ads'), rpc('admin_list_offerings'), rpc('admin_creative_queue').catch(()=>[]) ]);
+    TIERS = tiers||[]; CATALOG = catalog||[];
+    renderSponsors(sponsors||[]); renderAnalytics(analytics||[]); renderHouse(house||[]); renderHouseForm(); renderTiers(); renderCatalog(); renderReview(review||[]);
+  }catch(e){ toast(e.message||'Could not load.','err'); }
+}
+
+function renderSponsors(list){
+  const b=$('sponsorsBody');
+  if(!list.length){ b.innerHTML=`<tr><td colspan="8" class="empty">No sponsors yet — add your first with “+ Add sponsor”.</td></tr>`; return; }
+  b.innerHTML = list.map(s=>`<tr>
+    <td class="name"><b>${esc(s.company_name)}</b><small>${esc(s.tagline||s.contact_email||'')}</small></td>
+    <td><span class="pill ${esc(s.status)}">${esc(s.status)}</span></td>
+    <td>${esc(s.tier_name||'—')}</td>
+    <td class="num">${s.ad_count}</td><td class="num">${s.product_count}</td>
+    <td class="num">${n(s.impressions)}</td><td class="num">${n(s.clicks)}</td>
+    <td class="rowbtns"><button class="btn sm" data-act="manage" data-id="${s.id}">Manage →</button></td>
+  </tr>`).join('');
+}
+
+function renderAnalytics(rows){
+  const b=$('analyticsBody');
+  if(!rows.length){ b.innerHTML=`<tr><td colspan="6" class="empty">No data yet.</td></tr>`; return; }
+  b.innerHTML = rows.map(r=>`<tr>
+    <td>${esc(r.company_name)}</td><td><span class="pill ${esc(r.status)}">${esc(r.status)}</span></td>
+    <td class="num">${n(r.impressions)}</td>
+    <td class="num">${n(r.completions)}</td>
+    <td class="num">${r.completion_rate!=null?esc(r.completion_rate)+'%':'—'}</td>
+    <td class="num">${r.avg_watch!=null?esc(r.avg_watch)+'s':'—'}</td>
+    <td class="num">${n(r.ad_clicks)}</td>
+    <td class="num">${r.ctr!=null?esc(r.ctr)+'%':'—'}</td>
+    <td class="num">${n(r.product_clicks)}</td></tr>`).join('');
+}
+
+function renderHouse(list){
+  const b=$('houseBody');
+  if(!list.length){ b.innerHTML=`<tr><td colspan="6" class="empty">No house ads yet.</td></tr>`; return; }
+  b.innerHTML = list.map(a=>`<tr>
+    <td class="name"><b>${esc(a.name||'House ad')}</b><small>${esc(a.tagline||'')}</small></td>
+    <td>${a.video_url?`<video class="thumb" src="${esc(a.video_url)}" muted></video>`:'—'}</td>
+    <td class="num">${a.weight}</td>
+    <td>${a.active?'<span class="pill active">on</span>':'<span class="pill lapsed">off</span>'}</td>
+    <td class="num">${n(a.impressions)}</td>
+    <td class="rowbtns"><button class="btn sm" data-act="toggleHouse" data-id="${a.id}" data-on="${a.active?1:0}">${a.active?'Disable':'Enable'}</button></td>
+  </tr>`).join('');
+}
+function renderTiers(){
+  const b=$('tiersBody'); if(!b) return;
+  b.innerHTML = (TIERS||[]).map(t=>`<tr>
+    <td class="name"><b>${esc(t.name)}</b><small>${(t.product_slots)} products · weight ${t.ad_weight}</small></td>
+    <td><input class="rate" id="tp_price_${t.id}" type="number" min="0" value="${t.monthly_price_cents?(t.monthly_price_cents/100):''}" placeholder="0"/></td>
+    <td><input id="tp_sid_${t.id}" value="${esc(t.stripe_price_id||'')}" placeholder="price_..." style="width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:7px;padding:6px 8px;font-size:12px;font-family:ui-monospace,monospace"/></td>
+    <td class="rowbtns"><button class="btn gold sm" data-act="saveTier" data-id="${t.id}">Save</button></td>
+  </tr>`).join('');
+}
+function renderCatalog(){
+  const b=$('catalogBody'); if(!b) return;
+  b.innerHTML = (CATALOG||[]).map(o=>`<tr>
+    <td class="name"><b>${esc(o.name)}</b><small>${esc(o.code)}</small></td>
+    <td>${o.thumbnail_url?`<img src="${esc(o.thumbnail_url)}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;vertical-align:middle"/>`:''}<input type="file" accept="image/*" id="of_thumb_${o.code}" style="display:block;font-size:9px;width:92px;margin-top:2px;color:var(--muted2)"/></td>
+    <td class="muted" style="font-size:12px">${esc(o.category)}</td>
+    <td><input class="rate" id="of_price_${o.code}" type="number" min="0" value="${o.default_price_cents?(o.default_price_cents/100):''}" placeholder="0"/></td>
+    <td><select id="of_billing_${o.code}" style="background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:7px;padding:5px 7px;font-size:12px">
+      <option value="monthly" ${o.billing==='monthly'?'selected':''}>monthly</option>
+      <option value="once" ${o.billing==='once'?'selected':''}>one-time</option></select></td>
+    <td>${o.live?'<span class="pill active">live</span>':'<span class="pill lapsed">off</span>'}</td>
+    <td class="rowbtns">
+      <button class="btn sm" data-act="toggleOfferingLive" data-code="${esc(o.code)}" data-on="${o.live?1:0}">${o.live?'Hide':'Go live'}</button>
+      <button class="btn gold sm" data-act="saveOffering" data-code="${esc(o.code)}">Save</button>
+    </td></tr>`).join('');
+}
+function fmtDate(ts){ if(!ts) return ''; try{ return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'}); }catch(e){ return ''; } }
+
+// A faithful (static) preview of the two reveal bookend cards, straight from the
+// creative's config — the same layout the app renders, so staff approve what
+// the competitor will actually see.
+function revealPreviewHTML(c){
+  const cfg = c.config||{};
+  const color = cfg.color||'#E6B93F';
+  const mark = c.logo_url
+    ? `<img src="${esc(c.logo_url)}" style="max-width:122px;max-height:40px;object-fit:contain"/>`
+    : `<div style="font-weight:900;font-size:18px;letter-spacing:1px;color:#EDEFF2;text-align:center">${esc(c.company_name)}</div>`;
+  const pre = `<div class="revcard">
+      <div style="color:#9a927f;font-size:9px;line-height:1.55;text-align:center">This round of the<br><b style="color:${esc(color)}">Tournament of Champions</b><br>is presented by</div>
+      <div style="margin:11px 0 6px">${mark}</div>
+      ${c.tagline?`<div style="color:#c9b8a0;font-size:10px;font-style:italic;text-align:center">${esc(c.tagline)}</div>`:''}
+      <div style="width:44px;height:3px;border-radius:3px;margin:10px auto 0;background:${esc(color)}"></div>
+    </div>`;
+  const end = `<div class="revcard">
+      <div style="color:#8a8271;font-size:8px;letter-spacing:2px;text-transform:uppercase;text-align:center">Brought to you by</div>
+      <div style="margin:9px 0 5px">${mark}</div>
+      ${cfg.message?`<div style="color:#efe6d2;font-size:10px;font-style:italic;text-align:center;line-height:1.4">${esc(cfg.message)}</div>`:''}
+      ${cfg.offer?`<div style="margin:8px auto 0;max-width:150px;font-size:9px;text-align:center;color:#f0d9b0;padding:6px 10px;border-radius:9px;border:1px solid ${esc(color)}66;background:${esc(color)}14">🎁 ${esc(cfg.offer)}</div>`:''}
+      ${cfg.store_url?`<div style="margin:10px auto 0"><span style="display:inline-block;font-size:9px;font-weight:800;color:#fff;padding:7px 12px;border-radius:99px;background:${esc(color)}">Shop the ${esc(c.company_name)} store →</span></div>`:''}
+    </div>`;
+  return `<div class="revprev">${pre}${end}</div>`;
+}
+
+function renderReview(list){
+  const b=$('reviewBody'); if(!b) return;
+  if(!list.length){ b.innerHTML = `<div class="muted" style="font-size:13px;padding:8px 0">No reveal-sponsor creatives yet. Add the “Monthly-reveal sponsor” offering to a sponsor (Manage → Offerings) to create one.</div>`; return; }
+  b.innerHTML = list.map(c=>{
+    const cfg=c.config||{};
+    const approved=!!c.approved_at;
+    const live = approved && c.active && c.sponsor_status==='active';
+    const statusPill = approved ? `<span class="pill active">approved</span>` : `<span class="pill pending">pending review</span>`;
+    const warn=[]; if(c.sponsor_status!=='active') warn.push(`sponsor ${esc(c.sponsor_status)}`); if(!c.active) warn.push('disabled');
+    const livePill = live ? `<span class="pill active">● live</span>` : `<span class="pill lapsed">not live${warn.length?' — '+warn.join(', '):''}</span>`;
+    const targ = [ (c.age_brackets||[]).join(','), (c.states||[]).join(','), (c.regions||[]).join(','), (c.ranks||[]).join(',') ].filter(Boolean).join(' · ');
+    const id=c.entitlement_id;
+    return `<div style="border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--panel2)">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <b>${esc(c.company_name)}</b> ${statusPill} ${livePill}
+        <span class="muted2" style="font-size:11px;margin-left:auto">${targ?('🎯 '+esc(targ)):'national'} · submitted ${fmtDate(c.submitted_at)}</span>
+      </div>
+      ${c.review_notes?`<div class="muted" style="font-size:12px;margin:-4px 0 10px">Note: ${esc(c.review_notes)}</div>`:''}
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+        ${revealPreviewHTML(c)}
+        <div class="frm" style="flex:1;min-width:250px;margin:0">
+          <div><label>Brand color (hex)</label><input id="rv_color_${id}" value="${esc(cfg.color||'#E6B93F')}" placeholder="#E6B93F"/></div>
+          <div><label>Store URL</label><input id="rv_store_${id}" value="${esc(cfg.store_url||'')}" placeholder="https:// (else top product / site)"/></div>
+          <div class="full"><label>Message (end-card)</label><input id="rv_msg_${id}" value="${esc(cfg.message||'')}" placeholder="Champions are made in the reps no one sees."/></div>
+          <div class="full"><label>Offer (end-card)</label><input id="rv_offer_${id}" value="${esc(cfg.offer||'')}" placeholder="20% off your first order — code CHAMP"/></div>
+          <div class="actions-row">
+            <button class="btn sm" data-act="reviewSave" data-id="${id}" data-sid="${c.sponsor_id}" data-on="${c.active?1:0}">Save creative</button>
+            <button class="btn sm" data-act="reviewTargetToggle" data-id="${id}">🎯 Targeting</button>
+            ${approved
+              ? `<button class="btn sm" data-act="reviewReject" data-id="${id}" data-approved="1">Unapprove</button>`
+              : `<button class="btn danger sm" data-act="reviewReject" data-id="${id}">Reject…</button>
+                 <button class="btn gold sm" data-act="reviewApprove" data-id="${id}">Approve</button>`}
+          </div>
+          <div class="full" id="revtarget_${id}" style="display:none;border-top:1px solid var(--line);margin-top:6px;padding-top:10px">
+            <div class="muted2" style="font-size:11px;margin-bottom:8px">Who sees it — leave a field blank for “all”. Blank everything = national (everyone). Changing targeting does <b>not</b> require re-approval.</div>
+            <div class="frm" style="padding:0;margin:0">
+              <div><label>Age brackets</label><input id="tg_age_${id}" value="${(c.age_brackets||[]).join(', ')}" placeholder="all — 7_9, 10_12, 13_15, 16_17, 18_plus"/></div>
+              <div><label>Ranks</label><input id="tg_rank_${id}" value="${(c.ranks||[]).join(', ')}" placeholder="all — beginner, intermediate, advanced, black_belt"/></div>
+              <div><label>Regions</label><input id="tg_region_${id}" value="${(c.regions||[]).join(', ')}" placeholder="all — Northeast/Southeast/Midwest/Southwest/West"/></div>
+              <div><label>States (2-letter)</label><input id="tg_state_${id}" value="${(c.states||[]).join(', ')}" placeholder="all — NY, CA"/></div>
+              <div><label>Events</label><input id="tg_event_${id}" value="${(c.events||[]).join(', ')}" placeholder="all — open_forms"/></div>
+              <div style="display:flex;align-items:flex-end"><span class="muted" style="font-size:12.5px">Audience reach: <b id="tg_reach_${id}" style="color:var(--gold-soft)">—</b></span></div>
+            </div>
+            <div class="actions-row"><button class="btn sm" data-act="reviewReach" data-id="${id}">Estimate reach</button><button class="btn gold sm" data-act="reviewSaveTarget" data-id="${id}" data-sid="${c.sponsor_id}">Save targeting</button></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderAddOfferingForm(){
+  $('addOfferingForm').innerHTML = `
+    <div><label>Name</label><input id="no_name" placeholder="Sideline banner"/></div>
+    <div><label>Category</label><select id="no_cat"><option>placement</option><option>commerce</option><option>competition</option><option>audience</option><option>reporting</option></select></div>
+    <div><label>Monthly price (USD)</label><input id="no_price" type="number" placeholder="49"/></div>
+    <div><label>Billing</label><select id="no_billing"><option value="monthly">monthly</option><option value="once">one-time</option></select></div>
+    <div class="full"><label>Description</label><input id="no_desc" placeholder="Short description"/></div>
+    <div class="actions-row"><button class="btn sm" data-act="addOfferingToggle">Cancel</button><button class="btn gold sm" data-act="saveNewOffering">Create offering</button></div>`;
+}
+function renderHouseForm(){
+  $('houseForm').innerHTML = `
+    <div><label>Name</label><input id="h_name" placeholder="Become a judge"/></div>
+    <div><label>Tagline</label><input id="h_tagline" placeholder="Judge on your schedule — get paid per video"/></div>
+    <div><label>Video clip (mp4)</label><input id="h_video" type="file" accept="video/*"/></div>
+    <div><label>Tap-through URL</label><input id="h_click" placeholder="https://judge.nmao.us"/></div>
+    <div><label>Weight</label><input id="h_weight" type="number" value="1" min="1"/></div>
+    <div><label>Skip after (sec)</label><input id="h_min" type="number" value="3" min="0"/></div>
+    <div class="actions-row"><button class="btn gold sm" data-act="saveHouse">Add house ad</button></div>`;
+}
+
+/* ---------- detail view ---------- */
+async function showDetail(id){
+  cur=id;
+  try{
+    const [sponsors, ads, products, ents, frames, titles, events, prizes, spot, giveaways, news, challenges] = await Promise.all([
+      rpc('admin_list_sponsors',{p_product:PRODUCT}), rpc('admin_sponsor_ads',{p_sponsor:id}), rpc('admin_sponsor_products',{p_sponsor:id}), rpc('admin_sponsor_entitlements',{p_sponsor:id,p_product:PRODUCT}), rpc('admin_sponsor_frame',{p_sponsor:id}), rpc('admin_list_titles',{p_sponsor:id}), rpc('duel_events').catch(()=>[]), rpc('admin_list_prizes',{p_sponsor:id}), rpc('admin_sponsor_spotlight',{p_sponsor:id}).catch(()=>null), rpc('admin_list_giveaways',{p_sponsor:id}).catch(()=>[]), rpc('admin_newsletter_placement',{p_sponsor:id}).catch(()=>null), rpc('admin_list_sponsor_challenges',{p_sponsor:id}).catch(()=>[]) ]);
+    const s=(sponsors||[]).find(x=>x.id===id); if(!s){ toast('Sponsor not found.','err'); return backToList(); }
+    let awards=[]; if(awardsOpen){ awards = await rpc('admin_list_awards',{p_prize:awardsOpen}).catch(()=>[]); }
+    renderDetail(s, ads||[], products||[], ents||[], (frames||[])[0]||null, titles||[], events||[], prizes||[], awards||[], spot||{}, giveaways||[], news||{}, challenges||[]);
+    $('listView').classList.add('hide'); $('detailView').classList.remove('hide'); window.scrollTo(0,0);
+  }catch(e){ toast(e.message||'Could not open sponsor.','err'); }
+}
+function backToList(){ cur=null; awardsOpen=null; targetOpen=null; $('detailView').classList.add('hide'); $('listView').classList.remove('hide'); load(); }
+
+function statusButtons(s){
+  const b=[];
+  if(s.status!=='active')   b.push(`<button class="btn gold sm" data-act="status" data-s="active">Approve / Activate</button>`);
+  if(s.status!=='suspended')b.push(`<button class="btn sm" data-act="status" data-s="suspended">Suspend</button>`);
+  if(s.status!=='rejected') b.push(`<button class="btn danger sm" data-act="status" data-s="rejected">Reject</button>`);
+  return b.join(' ');
+}
+
+function renderDetail(s, ads, products, ents, frame, titles, events, prizes, awards, spot, giveaways, news, challenges){
+  spot = spot || {};
+  giveaways = giveaways || []; news = news || {}; challenges = challenges || [];
+  const galleryLines = (Array.isArray(spot.gallery)?spot.gallery:[]).join('\n');
+  const linkLines = (Array.isArray(spot.links)?spot.links:[]).map(l=> (l&&l.url)?((l.label?l.label+' | ':'')+l.url):'').filter(Boolean).join('\n');
+  $('detailView').innerHTML = `
+  <div class="card">
+    <div class="hd"><h2><span class="rail"></span>${esc(s.company_name)} <span class="pill ${esc(s.status)}">${esc(s.status)}</span></h2>
+      <div class="actions"><button class="btn sm" data-act="back">← All sponsors</button></div></div>
+    <div class="frm">
+      <div><label>Company name</label><input id="d_company" value="${esc(s.company_name)}"/></div>
+      <div><label>Tier</label><select id="d_tier">${tierOptions(s.tier_id)}</select></div>
+      <div><label>Tagline</label><input id="d_tagline" value="${esc(s.tagline||'')}"/></div>
+      <div><label>Contact email</label><input id="d_email" value="${esc(s.contact_email||'')}"/></div>
+      <div><label>Website</label><input id="d_website" value="${esc(s.website||'')}" placeholder="https://"/></div>
+      <div><label>Logo URL</label><input id="d_logo" value="${esc(s.logo_url||'')}" placeholder="https:// or upload below"/></div>
+      <div class="full"><label>Upload logo (optional → fills Logo URL)</label><input id="d_logofile" type="file" accept="image/*"/></div>
+      <div class="actions-row">
+        ${statusButtons(s)}
+        <button class="btn gold sm" data-act="saveSponsor">Save details</button>
+      </div>
+    </div>
+
+    <div class="subcard">
+      <div class="hd"><h3>◆ Service area &nbsp;<span class="muted2">"near your team" local targeting — Dueliverse store</span></h3></div>
+      <div class="muted2" style="font-size:11px;margin-bottom:8px">A sponsor shows <b>NEAR YOUR TEAM</b> when the viewer's team school is within the radius of this center, <b>or</b> the team's state is listed. Leave all blank = no local flag (sponsor still shows nationally). Independent of the per-offering targeting below.</div>
+      <div class="frm" style="padding:0">
+        <div><label>Center latitude</label><input id="sa_lat" value="${s.service_lat ?? ''}" placeholder="e.g. 40.6782"/></div>
+        <div><label>Center longitude</label><input id="sa_lng" value="${s.service_lng ?? ''}" placeholder="e.g. -73.9442"/></div>
+        <div><label>Radius (miles)</label><input id="sa_radius" value="${s.service_radius_miles ?? ''}" placeholder="e.g. 50"/></div>
+        <div><label>Local states (2-letter)</label><input id="sa_states" value="${(s.service_states||[]).join(', ')}" placeholder="all off — or NY, NJ"/></div>
+        <div class="actions-row"><button class="btn gold sm" data-act="saveServiceArea">Save service area</button></div>
+      </div>
+    </div>
+
+    <div class="subcard">
+      <div class="hd"><h3>◆ Spotlight &amp; placements &nbsp;<span class="muted2">brand-story page, promo code, featured pin — Dueliverse store</span></h3></div>
+      <div class="muted2" style="font-size:11px;margin-bottom:8px">Content shows only when the matching offering is ON above: <b>bio/gallery/links</b> need <b>Sponsor spotlight</b>; the <b>promo code</b> needs <b>Discount code</b>; the logo strip needs <b>Logo / banner</b>. "Featured" pins the sponsor to the top of the store (grants store_featured).</div>
+      <div class="frm" style="padding:0">
+        <div class="full"><label>Spotlight bio</label><textarea id="sp_bio" rows="3" style="width:100%;resize:vertical;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px" placeholder="A short brand story…">${esc(spot.bio||'')}</textarea></div>
+        <div class="full"><label>Gallery image URLs (one per line)</label><textarea id="sp_gallery" rows="2" style="width:100%;resize:vertical;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px" placeholder="https://…/shot1.jpg">${esc(galleryLines)}</textarea></div>
+        <div class="full"><label>Links (one per line — "Label | https://url")</label><textarea id="sp_links" rows="2" style="width:100%;resize:vertical;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px" placeholder="Instagram | https://instagram.com/brand">${esc(linkLines)}</textarea></div>
+        <div><label>Promo code</label><input id="sp_promo" value="${esc(spot.promo_code||'')}" placeholder="DUEL15"/></div>
+        <div><label>Promo blurb</label><input id="sp_promo_blurb" value="${esc(spot.promo_blurb||'')}" placeholder="15% off for NMAO members"/></div>
+        <div><label>Featured in store?</label><select id="sp_featured"><option value="0"${spot.featured?'':' selected'}>No</option><option value="1"${spot.featured?' selected':''}>Yes — pin to top</option></select></div>
+        <div><label>Featured rank (1 = highest)</label><input id="sp_rank" value="${spot.featured_rank ?? 1}" placeholder="1"/></div>
+        <div class="actions-row"><button class="btn gold sm" data-act="saveSpotlight">Save spotlight &amp; placements</button></div>
+      </div>
+    </div>
+
+    <div class="subcard">
+      <div class="hd"><h3>◆ Sponsor challenges &nbsp;<span class="muted2">branded goals; completion grants a badge/prize — Dueliverse</span></h3></div>
+      <div class="muted2" style="font-size:11px;margin-bottom:8px">Needs the <b>Sponsored challenge</b> offering ON above (saving one turns it on). Progress is computed from real dueling/voting stats; the reward prize is optional.</div>
+      ${(challenges||[]).length ? `<table><thead><tr><th>Title</th><th style="width:110px">Metric</th><th style="width:60px">Target</th><th style="width:70px">Window</th><th style="width:60px">Status</th><th style="width:70px">Done</th></tr></thead><tbody>${challenges.map(c=>`<tr><td>${esc(c.title)}</td><td>${esc(c.metric)}</td><td>${c.target}</td><td>${esc(c.time_window)}</td><td>${esc(c.status)}</td><td>${c.completions}</td></tr>`).join('')}</tbody></table>` : `<div class="muted2" style="font-size:12px;margin-bottom:8px">No challenges yet.</div>`}
+      <div class="frm" style="padding:0">
+        <div class="full"><label>Title</label><input id="ch_title" placeholder="Win 3 duels this season"/></div>
+        <div><label>Metric</label><select id="ch_metric"><option value="duel_wins">duel wins</option><option value="duels_fought">duels fought</option><option value="votes_cast">votes cast</option><option value="win_streak">win streak</option></select></div>
+        <div><label>Target</label><input id="ch_target" value="3"/></div>
+        <div><label>Window</label><select id="ch_window"><option value="season">this season</option><option value="month">this month</option><option value="all_time">all time</option></select></div>
+        <div><label>Status</label><select id="ch_status"><option value="active">active</option><option value="draft">draft</option><option value="closed">closed</option></select></div>
+        <div class="full"><label>Description (optional)</label><input id="ch_desc" placeholder="Climb the Arena — 3 wins."/></div>
+        <div class="full"><label>Reward prize id (optional — a prize uuid)</label><input id="ch_prize" placeholder="leave blank for none"/></div>
+        <div class="actions-row"><button class="btn gold sm" data-act="saveChallenge">Add challenge</button></div>
+      </div>
+    </div>
+
+    <div class="subcard">
+      <div class="hd"><h3>◆ Giveaways &nbsp;<span class="muted2">product sampling — claimed first-come, ships to the dojo</span></h3></div>
+      <div class="muted2" style="font-size:11px;margin-bottom:8px">Needs the <b>Giveaway / sampling</b> offering ON above. Set a quantity; competitors claim spots in the Dueliverse app while supplies last.</div>
+      ${(giveaways||[]).length ? `<table><thead><tr><th>Title</th><th style="width:90px">Claimed</th><th style="width:70px">Status</th></tr></thead><tbody>${giveaways.map(g=>`<tr><td>${esc(g.title)}</td><td>${g.claimed}/${g.quantity}</td><td>${esc(g.status)}</td></tr>`).join('')}</tbody></table>` : `<div class="muted2" style="font-size:12px;margin-bottom:8px">No giveaways yet.</div>`}
+      <div class="frm" style="padding:0">
+        <div><label>Title</label><input id="gv_title" placeholder="Free Summit mouthguard"/></div>
+        <div><label>Quantity</label><input id="gv_qty" value="10"/></div>
+        <div class="full"><label>Description</label><input id="gv_desc" placeholder="First 10 competitors — ships to your dojo"/></div>
+        <div><label>Image URL</label><input id="gv_img" placeholder="https://"/></div>
+        <div><label>Status</label><select id="gv_status"><option value="active">active</option><option value="draft">draft</option><option value="closed">closed</option></select></div>
+        <div><label>Closes (optional, ISO)</label><input id="gv_closes" placeholder="2027-02-01"/></div>
+        <div class="actions-row"><button class="btn gold sm" data-act="saveGiveaway">Add giveaway</button></div>
+      </div>
+    </div>
+
+    <div class="subcard">
+      <div class="hd"><h3>◆ Newsletter placement &nbsp;<span class="muted2">headline/blurb/CTA in the NMAO newsletter — needs the Newsletter offering ON above</span></h3></div>
+      <div class="frm" style="padding:0">
+        <div class="full"><label>Headline</label><input id="nl_headline" value="${esc(news.headline||'')}" placeholder="Summit Pro Gear — gear your whole dojo"/></div>
+        <div class="full"><label>Blurb</label><textarea id="nl_blurb" rows="2" style="width:100%;resize:vertical;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px" placeholder="A sentence or two for the newsletter…">${esc(news.blurb||'')}</textarea></div>
+        <div><label>CTA URL</label><input id="nl_cta" value="${esc(news.cta_url||'')}" placeholder="https://"/></div>
+        <div><label>Image URL</label><input id="nl_image" value="${esc(news.image_url||'')}" placeholder="https://"/></div>
+        <div><label>Active in newsletter?</label><select id="nl_active"><option value="1"${news.active===false?'':' selected'}>Yes</option><option value="0"${news.active===false?' selected':''}>No</option></select></div>
+        <div class="actions-row"><button class="btn gold sm" data-act="saveNewsletter">Save newsletter placement</button></div>
+      </div>
+    </div>
+
+    <div class="subcard">
+      <div class="hd" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <h3>◆ Offerings &nbsp;<span class="muted2">what this sponsor gets</span></h3>
+        <div style="display:flex;gap:6px;align-items:center">
+          <select id="tierApply" style="padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:12px">${tierOptions(s.tier_id)}</select>
+          <button class="btn gold sm" data-act="applyTier">Apply tier bundle</button>
+        </div>
+      </div>
+      <table><thead><tr><th>Offering</th><th style="width:70px">Surface</th><th style="width:64px">On</th><th style="width:96px"></th></tr></thead>
+      <tbody>${(ents||[]).map(o=>{
+        const tg=((o.age_brackets||[]).length)+((o.states||[]).length)+((o.regions||[]).length)+((o.events||[]).length)+((o.ranks||[]).length);
+        return `<tr>
+        <td class="name"><b>${esc(o.name)}</b><small>${esc(o.category)}${o.source?(' · via '+esc(o.source)):''}${tg?' · <span style="color:var(--gold-soft)">targeted</span>':(o.has?' · national':'')}</small></td>
+        <td>${o.live?'<span class="pill active">live</span>':'<span class="pill lapsed">soon</span>'}</td>
+        <td>${o.has?'<span class="pill active">on</span>':'<span class="pill lapsed">off</span>'}</td>
+        <td class="rowbtns">
+          ${o.has?`<button class="btn sm" data-act="toggleTarget" data-code="${esc(o.code)}">${targetOpen===o.code?'Close':'🎯 Target'}</button>`:''}
+          <button class="btn sm" data-act="toggleEnt" data-code="${esc(o.code)}" data-on="${o.has?1:0}">${o.has?'Remove':'Add'}</button>
+        </td></tr>${o.has && targetOpen===o.code ? `<tr><td colspan="4" style="background:#0e0e11;padding:10px 14px">
+          <div class="muted2" style="font-size:11px;margin-bottom:8px">Leave a field blank for "all". Blank everything = national (reaches everyone).</div>
+          <div class="frm" style="padding:0">
+            <div><label>Age brackets</label><input id="tg_age" value="${(o.age_brackets||[]).join(', ')}" placeholder="all — or 12-14, 15-17"/></div>
+            <div><label>Ranks</label><input id="tg_rank" value="${(o.ranks||[]).join(', ')}" placeholder="all — or beginner, advanced"/></div>
+            <div><label>Regions</label><input id="tg_region" value="${(o.regions||[]).join(', ')}" placeholder="all — Northeast/Southeast/Midwest/Southwest/West"/></div>
+            <div><label>States (2-letter)</label><input id="tg_state" value="${(o.states||[]).join(', ')}" placeholder="all — or NY, CA"/></div>
+            <div><label>Events</label><input id="tg_event" value="${(o.events||[]).join(', ')}" placeholder="all — or open_forms"/></div>
+            <div style="display:flex;align-items:flex-end"><span class="muted" style="font-size:12.5px">Audience reach: <b id="tg_reach" style="color:var(--gold-soft)">—</b></span></div>
+            <div class="actions-row"><button class="btn sm" data-act="reachTarget">Estimate reach</button><button class="btn gold sm" data-act="saveTarget" data-code="${esc(o.code)}">Save targeting</button></div>
+          </div></td></tr>`:''}`;
+      }).join('')}</tbody></table>
+    </div>
+
+    <div class="subcard">
+      <div class="hd"><h3>◆ Build an order &nbsp;<span class="muted2">à-la-carte + bundle → payment link</span></h3></div>
+      <div style="padding:12px 16px">
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px">Bundle (optional)</div>
+        <select id="ord_tier" class="cartchange" style="width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px;font-size:13px">
+          <option value="">— no bundle —</option>${(TIERS||[]).map(t=>`<option value="${t.id}">${esc(t.name)} — $${(t.monthly_price_cents/100)}/mo</option>`).join('')}</select>
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:14px 0 5px">À-la-carte offerings</div>
+        ${(CATALOG||[]).filter(o=>o.default_price_cents>0 && o.billing==='monthly').map(o=>`<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #1c1c20;cursor:pointer">
+          <span style="font-size:13px"><input type="checkbox" class="cartitem cartchange" data-code="${esc(o.code)}" data-cents="${o.default_price_cents}" style="margin-right:8px;vertical-align:middle"/>${esc(o.name)}${o.live?'':' <span class="muted2" style="font-size:10px">(surface not built yet)</span>'}</span>
+          <span class="muted" style="font-size:13px">$${(o.default_price_cents/100)}/mo</span></label>`).join('')}
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px">
+          <span style="font-weight:700;font-size:15px">Total: <span id="ord_total">$0</span>/mo</span>
+          <button class="btn gold sm" data-act="generateOrder">Generate payment link</button>
+        </div>
+        <div id="ord_link" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div class="subcard">
+      <div class="hd"><h3>◆ Ads &nbsp;<span class="muted2">(${ads.length})</span></h3></div>
+      <table><thead><tr><th>Name</th><th style="width:60px">Clip</th><th style="width:64px">Weight</th><th style="width:64px">Active</th><th style="width:80px">Impr.</th><th style="width:70px">Clicks</th><th style="width:96px"></th></tr></thead>
+      <tbody>${ads.length?ads.map(a=>`<tr>
+        <td class="name"><b>${esc(a.name||s.company_name)}</b><small>${esc(a.tagline||'')}</small></td>
+        <td>${a.video_url?`<video class="thumb" src="${esc(a.video_url)}" muted></video>`:'—'}</td>
+        <td class="num">${a.weight}</td>
+        <td>${a.active?'<span class="pill active">on</span>':'<span class="pill lapsed">off</span>'}</td>
+        <td class="num">${n(a.impressions)}</td><td class="num">${n(a.clicks)}</td>
+        <td class="rowbtns"><button class="btn sm" data-act="toggleAd" data-id="${a.id}" data-on="${a.active?1:0}">${a.active?'Off':'On'}</button></td>
+      </tr>`).join(''):`<tr><td colspan="7" class="empty">No ads yet.</td></tr>`}</tbody></table>
+      <div class="frm">
+        <div><label>Ad name (internal)</label><input id="ad_name" placeholder="Spring gear promo"/></div>
+        <div><label>Tagline (shown)</label><input id="ad_tagline" placeholder="Gear up for greatness"/></div>
+        <div><label>Video clip 10–15s (mp4)</label><input id="ad_video" type="file" accept="video/*"/></div>
+        <div><label>“Learn more” URL</label><input id="ad_click" placeholder="https://sponsor.com/nmao"/></div>
+        <div><label>Weight</label><input id="ad_weight" type="number" value="1" min="1"/></div>
+        <div><label>Skip after (sec)</label><input id="ad_min" type="number" value="3" min="0"/></div>
+        <div class="actions-row"><button class="btn gold sm" data-act="saveAd">Add ad</button></div>
+      </div>
+    </div>
+
+    <div class="subcard">
+      <div class="hd"><h3>◆ Products &nbsp;<span class="muted2">(${products.length})</span></h3></div>
+      <table><thead><tr><th>Product</th><th style="width:52px">Img</th><th style="width:90px">Price</th><th style="width:64px">Active</th><th style="width:70px">Clicks</th><th style="width:96px"></th></tr></thead>
+      <tbody>${products.length?products.map(p=>`<tr>
+        <td class="name"><b>${esc(p.name)}</b><small>${esc(p.description||'')}</small></td>
+        <td>${p.image_url?`<img class="thumb" style="width:32px;height:32px" src="${esc(p.image_url)}"/>`:'—'}</td>
+        <td>${esc(p.price_display||'—')}</td>
+        <td>${p.active?'<span class="pill active">on</span>':'<span class="pill lapsed">off</span>'}</td>
+        <td class="num">${n(p.clicks)}</td>
+        <td class="rowbtns"><button class="btn sm" data-act="toggleProduct" data-id="${p.id}" data-on="${p.active?1:0}">${p.active?'Off':'On'}</button></td>
+      </tr>`).join(''):`<tr><td colspan="6" class="empty">No products yet.</td></tr>`}</tbody></table>
+      <div class="frm">
+        <div><label>Product name</label><input id="pr_name" placeholder="Competition gi"/></div>
+        <div><label>Price (display)</label><input id="pr_price" placeholder="$89.99"/></div>
+        <div class="full"><label>Description</label><textarea id="pr_desc" placeholder="Short description"></textarea></div>
+        <div><label>Product URL (opens in browser)</label><input id="pr_url" placeholder="https://sponsor.com/product"/></div>
+        <div><label>Image</label><input id="pr_img" type="file" accept="image/*"/></div>
+        <div class="actions-row"><button class="btn gold sm" data-act="saveProduct">Add product</button></div>
+      </div>
+    </div>
+
+    <div class="subcard">
+      <div class="hd" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <h3>◆ Custom branded frame ${frame?'<span class="pill active">created</span>':'<span class="pill lapsed">none yet</span>'}</h3>
+        ${frame?`<span class="brandchip" style="background:${esc(frame.accent_color)};display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px"><span style="width:14px;height:14px;border-radius:50%;background:#0d0a06;display:inline-block"></span><small style="font-size:10px;font-weight:800;color:#141210">${esc(frame.accent_color)}</small></span>`:''}
+      </div>
+      <div class="frm">
+        <div><label>Accent color (hex)</label><input id="fr_accent" value="${frame?esc(frame.accent_color):'#E9C15A'}" placeholder="#E9C15A"/></div>
+        <div><label>"Presented by" label</label><input id="fr_label" value="${frame?esc(frame.label||''):''}" placeholder="${esc(s.company_name)}"/></div>
+        <div><label>Border animation</label><select id="fr_anim">${['none','pulse','shimmer','sheen'].map(a=>`<option value="${a}" ${frame&&frame.animation===a?'selected':''}>${a}</option>`).join('')}</select></div>
+        <div><label>Active</label><select id="fr_active"><option value="true" ${!frame||frame.active?'selected':''}>Yes</option><option value="false" ${frame&&!frame.active?'selected':''}>No</option></select></div>
+        <div><label>Logo image ${frame&&frame.logo_url?'(uploaded — choose to replace)':''}</label><input id="fr_logo" type="file" accept="image/*"/></div>
+        <div><label>Product image ${frame&&frame.image_url?'(uploaded — choose to replace)':''}</label><input id="fr_img" type="file" accept="image/*"/></div>
+        <div class="actions-row"><button class="btn gold sm" data-act="saveFrame">${frame?'Update frame':'Create frame'}</button></div>
+      </div>
+    </div>
+
+    <div class="subcard">
+      <div class="hd"><h3>◆ Title sponsorship &nbsp;<span class="muted2">"presented by ${esc(s.company_name)}"</span></h3></div>
+      <table><thead><tr><th>Presenting</th><th style="width:70px">Active</th><th style="width:96px"></th></tr></thead>
+      <tbody>${(titles||[]).length?(titles||[]).map(t=>`<tr>
+        <td>${esc(t.label)} <span class="muted2" style="font-size:11px">· ${(t.regions&&t.regions.length)?esc(t.regions.join(', ')):'national'}</span></td>
+        <td>${t.active?'<span class="pill active">on</span>':'<span class="pill lapsed">off</span>'}</td>
+        <td class="rowbtns"><button class="btn danger sm" data-act="removeTitle" data-scope="${esc(t.scope)}" data-key="${esc(t.scope_key)}">Remove</button></td>
+      </tr>`).join(''):`<tr><td colspan="3" class="empty">Not presenting anything yet.</td></tr>`}</tbody></table>
+      <div class="frm">
+        <div class="full"><label>Region (optional — blank = national)</label><input id="title_region" placeholder="Northeast · Southeast · Midwest · Southwest · West (comma-separate for multiple)"/></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn gold sm" data-act="presentSeason">Present the season</button></div>
+        <div><label>…or an event</label><select id="title_event"><option value="">— pick an event —</option>${(events||[]).map(e=>`<option value="${esc(e.code)}">${esc(e.name)}</option>`).join('')}</select></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn sm" data-act="sponsorEvent">Present this event</button></div>
+      </div>
+    </div>
+
+    <div class="subcard">
+      <div class="hd"><h3>◆ Prizes &nbsp;<span class="muted2">(${(prizes||[]).length})</span></h3></div>
+      <table><thead><tr><th>Prize</th><th style="width:130px">Awarded to</th><th style="width:80px">Status</th><th style="width:60px">Won</th><th style="width:150px"></th></tr></thead>
+      <tbody>${(prizes||[]).length?(prizes||[]).map(p=>`<tr>
+        <td class="name"><b>${esc(p.title)}</b><small>${p.value_cents?('$'+(p.value_cents/100)):''}</small></td>
+        <td class="muted" style="font-size:12px">${esc(p.scope)}</td>
+        <td><span class="pill ${p.status==='awarded'?'active':'pending'}">${esc(p.status)}</span></td>
+        <td class="num">${p.award_count}</td>
+        <td class="rowbtns">
+          ${['duel_month','voter_award','round_placement'].includes(p.scope)?`<button class="btn gold sm" data-act="awardPrize" data-id="${p.id}">Award</button>`:''}
+          <button class="btn sm" data-act="viewAwards" data-id="${p.id}">${awardsOpen===p.id?'Hide':'Winners'}</button>
+        </td>
+      </tr>${awardsOpen===p.id?`<tr><td colspan="5" style="background:#0e0e11;padding:8px 14px">
+        ${(awards||[]).length?(awards||[]).map(a=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #1c1c20">
+          <span><b>${esc(a.competitor_name)}</b> <span class="muted2" style="font-size:11px">→ ${esc(a.school||'no dojo')}</span></span>
+          <span style="display:flex;align-items:center;gap:8px"><span class="pill ${a.claim_status==='fulfilled'?'active':(a.claim_status==='claimed'?'pending':'lapsed')}">${esc(a.claim_status)}</span>
+          ${a.claim_status!=='fulfilled'?`<button class="btn sm" data-act="markFulfilled" data-id="${a.award_id}">Mark fulfilled</button>`:`<span class="muted2" style="font-size:11px">${esc(a.tracking||'✓')}</span>`}</span>
+        </div>`).join(''):'<span class="muted2" style="font-size:12px">No winners yet — click Award to compute them.</span>'}
+      </td></tr>`:''}`).join(''):`<tr><td colspan="5" class="empty">No prizes yet.</td></tr>`}</tbody></table>
+      <div class="frm">
+        <div><label>Prize title</label><input id="pz_title" placeholder="Century gear bundle"/></div>
+        <div><label>Value (USD)</label><input id="pz_value" type="number" placeholder="99"/></div>
+        <div class="full"><label>Description</label><textarea id="pz_desc" placeholder="What the winner gets"></textarea></div>
+        <div><label>Awarded to</label><select id="pz_scope">
+          <option value="duel_month">Top of the dueling leaderboard</option>
+          <option value="voter_award">Top voters (accuracy)</option>
+          <option value="round_placement">Tournament placement</option>
+          <option value="custom">Custom (award manually)</option>
+        </select></div>
+        <div><label>How many winners (top N)</label><input id="pz_top" type="number" value="1" min="1"/></div>
+        <div><label>Event (placement only)</label><select id="pz_event"><option value="">— any —</option>${(events||[]).map(e=>`<option value="${esc(e.code)}">${esc(e.name)}</option>`).join('')}</select></div>
+        <div><label>Place (placement only)</label><input id="pz_place" type="number" placeholder="1"/></div>
+        <div><label>Prize image</label><input id="pz_img" type="file" accept="image/*"/></div>
+        <div class="actions-row"><button class="btn gold sm" data-act="savePrize">Create prize</button></div>
+      </div>
+      <div class="foot-note" style="text-align:left;padding:0 18px 14px">Prizes ship to the winner's dojo — never a minor's home address.</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- add-sponsor form ---------- */
+function renderAddSponsorForm(){
+  $('addSponsorForm').innerHTML = `
+    <div><label>Company name *</label><input id="s_company" placeholder="Century Martial Arts"/></div>
+    <div><label>Tier</label><select id="s_tier">${tierOptions('')}</select></div>
+    <div><label>Tagline</label><input id="s_tagline" placeholder="Gear up for greatness"/></div>
+    <div><label>Contact email</label><input id="s_email" placeholder="partner@sponsor.com"/></div>
+    <div><label>Website</label><input id="s_website" placeholder="https://"/></div>
+    <div><label>Logo URL</label><input id="s_logo" placeholder="https:// or upload"/></div>
+    <div class="full"><label>Upload logo (optional)</label><input id="s_logofile" type="file" accept="image/*"/></div>
+    <div class="actions-row">
+      <button class="btn sm" data-act="addSponsorToggle">Cancel</button>
+      <button class="btn gold sm" data-act="saveSponsor">Create sponsor</button>
+    </div>`;
+}
+
+/* ---------- actions ---------- */
+document.addEventListener('click', async (e)=>{
+  const btn=e.target.closest('[data-act]'); if(!btn) return;
+  const act=btn.dataset.act;
+  try{
+    if(act==='addSponsorToggle'){ const f=$('addSponsorForm'); if(f.classList.contains('hide')){ renderAddSponsorForm(); f.classList.remove('hide'); } else { f.classList.add('hide'); f.innerHTML=''; } return; }
+    if(act==='manage'){ return showDetail(btn.dataset.id); }
+    if(act==='back'){ return backToList(); }
+    if(act==='reviewApprove'){ await rpc('admin_review_entitlement',{ p_id:btn.dataset.id, p_approve:true }); toast('Approved — creative is live.','ok'); return load(); }
+    if(act==='reviewReject'){ const notes=prompt(btn.dataset.approved?'Unapprove — reason / notes (optional):':'Reject — reason / notes (optional):')||''; await rpc('admin_review_entitlement',{ p_id:btn.dataset.id, p_approve:false, p_notes:notes||null }); toast('Sent back to pending.','ok'); return load(); }
+    if(act==='reviewSave'){ const id=btn.dataset.id;
+      const cfg={ color: val('rv_color_'+id)||'#E6B93F', store_url: val('rv_store_'+id)||null, message: val('rv_msg_'+id)||null, offer: val('rv_offer_'+id)||null };
+      await rpc('admin_set_entitlement',{ p_sponsor:btn.dataset.sid, p_offering:'reveal_sponsor', p_active: btn.dataset.on==='1', p_config:cfg });
+      toast('Saved — back to pending review.','ok'); return load(); }
+    if(act==='reviewTargetToggle'){ const el=$('revtarget_'+btn.dataset.id); if(el) el.style.display = el.style.display==='none' ? 'block' : 'none'; return; }
+    if(act==='reviewReach'){ const id=btn.dataset.id;
+      const n=await rpc('admin_segment_reach',{ p_age:csv(val('tg_age_'+id)), p_states:csv(val('tg_state_'+id)).map(x=>x.toUpperCase()), p_regions:csv(val('tg_region_'+id)), p_ranks:csv(val('tg_rank_'+id)) });
+      const el=$('tg_reach_'+id); if(el) el.textContent = n+' competitor'+(n===1?'':'s'); btn.disabled=false; return; }
+    if(act==='reviewSaveTarget'){ const id=btn.dataset.id;
+      await rpc('admin_set_entitlement_targeting',{ p_sponsor:btn.dataset.sid, p_offering:'reveal_sponsor',
+        p_age:csv(val('tg_age_'+id)), p_states:csv(val('tg_state_'+id)).map(x=>x.toUpperCase()), p_regions:csv(val('tg_region_'+id)), p_events:csv(val('tg_event_'+id)), p_ranks:csv(val('tg_rank_'+id)) });
+      toast('Targeting saved.','ok'); return load(); }
+
+    btn.disabled=true;
+
+    if(act==='saveSponsor'){
+      // create (from list form) or update (from detail form)
+      const inDetail = !!$('d_company');
+      if(inDetail){
+        let logo=val('d_logo'); const up=await uploadFile('sponsor-assets',$('d_logofile'),'logos'); if(up) logo=up;
+        await rpc('admin_upsert_sponsor',{ p:{ id:cur, company_name:val('d_company'), tagline:val('d_tagline'), contact_email:val('d_email'),
+          website:val('d_website'), logo_url:logo, tier_id:val('d_tier') } });
+        toast('Sponsor saved.','ok'); return showDetail(cur);
+      } else {
+        if(!val('s_company')){ toast('Company name is required.','err'); btn.disabled=false; return; }
+        let logo=val('s_logo'); const up=await uploadFile('sponsor-assets',$('s_logofile'),'logos'); if(up) logo=up;
+        const id=await rpc('admin_upsert_sponsor',{ p:{ company_name:val('s_company'), tagline:val('s_tagline'), contact_email:val('s_email'),
+          website:val('s_website'), logo_url:logo, tier_id:val('s_tier'), status:'pending', product:PRODUCT } });
+        toast('Sponsor created — approve it, then add ads & products.','ok'); return showDetail(id);
+      }
+    }
+
+    if(act==='status'){ await rpc('admin_set_sponsor_status',{ p_id:cur, p_status:btn.dataset.s }); toast('Status updated.','ok'); return showDetail(cur); }
+
+    if(act==='applyTier'){ const tier=val('tierApply'); if(!tier){ toast('Pick a tier first.','err'); btn.disabled=false; return; }
+      await rpc('admin_apply_tier',{ p_sponsor:cur, p_tier:tier }); toast('Tier applied — its offerings are granted.','ok'); return showDetail(cur); }
+    if(act==='toggleEnt'){ await rpc('admin_set_entitlement',{ p_sponsor:cur, p_offering:btn.dataset.code, p_active: btn.dataset.on==='1' ? false : true }); return showDetail(cur); }
+    if(act==='toggleTarget'){ targetOpen = targetOpen===btn.dataset.code ? null : btn.dataset.code; return showDetail(cur); }
+    if(act==='reachTarget'){ const n=await rpc('admin_segment_reach',{ p_age:csv($('tg_age').value), p_states:csv($('tg_state').value).map(x=>x.toUpperCase()), p_regions:csv($('tg_region').value), p_ranks:csv($('tg_rank').value) });
+      const el=$('tg_reach'); if(el) el.textContent = n+' competitor'+(n===1?'':'s'); btn.disabled=false; return; }
+    if(act==='saveTarget'){
+      await rpc('admin_set_entitlement_targeting',{ p_sponsor:cur, p_offering:btn.dataset.code,
+        p_age:csv($('tg_age').value), p_states:csv($('tg_state').value).map(x=>x.toUpperCase()), p_regions:csv($('tg_region').value), p_events:csv($('tg_event').value), p_ranks:csv($('tg_rank').value) });
+      toast('Targeting saved.','ok'); return showDetail(cur); }
+    if(act==='saveServiceArea'){
+      const lat=parseFloat(val('sa_lat')), lng=parseFloat(val('sa_lng')), rad=parseFloat(val('sa_radius'));
+      await rpc('admin_set_sponsor_service_area',{ p_sponsor:cur,
+        p_lat: isFinite(lat)?lat:null, p_lng: isFinite(lng)?lng:null,
+        p_radius_miles: isFinite(rad)?rad:null,
+        p_states: csv($('sa_states').value).map(x=>x.toUpperCase()) });
+      toast('Service area saved.','ok'); return showDetail(cur); }
+    if(act==='saveSpotlight'){
+      const gallery = $('sp_gallery').value.split('\n').map(x=>x.trim()).filter(Boolean);
+      const links = $('sp_links').value.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{
+        const i=line.indexOf('|'); return i>=0 ? {label:line.slice(0,i).trim(), url:line.slice(i+1).trim()} : {label:'', url:line};
+      }).filter(l=>l.url);
+      await rpc('admin_set_sponsor_spotlight',{ p_sponsor:cur, p_bio: val('sp_bio')||null, p_gallery: gallery, p_links: links,
+        p_promo_code: val('sp_promo')||null, p_promo_blurb: val('sp_promo_blurb')||null });
+      await rpc('admin_set_store_featured',{ p_sponsor:cur, p_featured: val('sp_featured')==='1', p_rank: parseInt(val('sp_rank'),10)||1 });
+      toast('Spotlight & placements saved.','ok'); return showDetail(cur); }
+    if(act==='saveChallenge'){
+      if(!val('ch_title')){ toast('Give the challenge a title.','err'); btn.disabled=false; return; }
+      await rpc('admin_upsert_sponsor_challenge',{ p:{ sponsor_id:cur, title:val('ch_title'), description:val('ch_desc')||null,
+        metric:val('ch_metric')||'duel_wins', target:val('ch_target')||'1', time_window:val('ch_window')||'season',
+        status:val('ch_status')||'active', reward_prize_id:val('ch_prize')||null } });
+      toast('Challenge saved.','ok'); return showDetail(cur); }
+    if(act==='saveGiveaway'){
+      if(!val('gv_title')){ toast('Give the giveaway a title.','err'); btn.disabled=false; return; }
+      await rpc('admin_upsert_giveaway',{ p:{ sponsor_id:cur, title:val('gv_title'), description:val('gv_desc')||null,
+        image_url:val('gv_img')||null, quantity:val('gv_qty')||'1', status:val('gv_status')||'active', closes_at:val('gv_closes')||null } });
+      toast('Giveaway saved.','ok'); return showDetail(cur); }
+    if(act==='saveNewsletter'){
+      await rpc('admin_set_newsletter_placement',{ p_sponsor:cur,
+        p_headline: val('nl_headline')||null, p_blurb: val('nl_blurb')||null,
+        p_cta_url: val('nl_cta')||null, p_image_url: val('nl_image')||null,
+        p_active: val('nl_active')==='1' });
+      toast('Newsletter placement saved.','ok'); return showDetail(cur); }
+
+    if(act==='saveAd'){
+      const video=await uploadFile('sponsor-videos',$('ad_video'),'ads');
+      if(!video){ toast('Choose a video clip for the ad.','err'); btn.disabled=false; return; }
+      await rpc('admin_upsert_sponsor_ad',{ p:{ sponsor_id:cur, name:val('ad_name'), tagline:val('ad_tagline'), video_url:video,
+        click_url:val('ad_click'), weight:val('ad_weight')||'1', min_seconds:val('ad_min')||'3', is_house:false } });
+      toast('Ad added.','ok'); return showDetail(cur);
+    }
+    if(act==='toggleAd'){ await rpc('admin_upsert_sponsor_ad',{ p:{ id:btn.dataset.id, active: btn.dataset.on==='1' ? false : true } }); return showDetail(cur); }
+
+    if(act==='saveProduct'){
+      if(!val('pr_name')||!val('pr_url')){ toast('Product needs a name and URL.','err'); btn.disabled=false; return; }
+      let img=''; const up=await uploadFile('sponsor-assets',$('pr_img'),'products'); if(up) img=up;
+      await rpc('admin_upsert_sponsor_product',{ p:{ sponsor_id:cur, name:val('pr_name'), description:val('pr_desc'),
+        price_display:val('pr_price'), product_url:val('pr_url'), image_url:img } });
+      toast('Product added.','ok'); return showDetail(cur);
+    }
+    if(act==='toggleProduct'){ await rpc('admin_upsert_sponsor_product',{ p:{ id:btn.dataset.id, active: btn.dataset.on==='1' ? false : true } }); return showDetail(cur); }
+
+    if(act==='saveFrame'){
+      const p={ sponsor_id:cur, accent_color:val('fr_accent')||'#E9C15A', label:val('fr_label'), animation:val('fr_anim')||'none', active: val('fr_active')!=='false' };
+      const lu=await uploadFile('sponsor-assets',$('fr_logo'),'frame-logos'); if(lu) p.logo_url=lu;
+      const iu=await uploadFile('sponsor-assets',$('fr_img'),'frame-products'); if(iu) p.image_url=iu;
+      await rpc('admin_upsert_sponsor_frame',{ p }); toast('Frame saved — competitors can now equip it.','ok'); return showDetail(cur);
+    }
+
+    if(act==='presentSeason'){ await rpc('admin_set_title',{ p_sponsor:cur, p_scope:'season', p_key:'', p_active:true, p_regions:csv($('title_region').value) }); toast('Now presenting the season.','ok'); return showDetail(cur); }
+    if(act==='sponsorEvent'){ const ev=val('title_event'); if(!ev){ toast('Pick an event first.','err'); btn.disabled=false; return; }
+      await rpc('admin_set_title',{ p_sponsor:cur, p_scope:'event', p_key:ev, p_active:true, p_regions:csv($('title_region').value) }); toast('Now presenting that event.','ok'); return showDetail(cur); }
+    if(act==='removeTitle'){ await rpc('admin_set_title',{ p_sponsor:cur, p_scope:btn.dataset.scope, p_key:btn.dataset.key, p_active:false }); toast('Removed.','ok'); return showDetail(cur); }
+
+    if(act==='savePrize'){
+      if(!val('pz_title')){ toast('Prize needs a title.','err'); btn.disabled=false; return; }
+      const scope=val('pz_scope')||'custom'; const crit={};
+      if(scope==='duel_month'||scope==='voter_award'){ crit.top=Number(val('pz_top')||'1'); }
+      if(scope==='round_placement'){ if(val('pz_event')) crit.event=val('pz_event'); if(val('pz_place')) crit.place=Number(val('pz_place')); }
+      const p={ sponsor_id:cur, title:val('pz_title'), description:val('pz_desc'),
+        value_cents: val('pz_value')?Math.round(Number(val('pz_value'))*100):null, scope, criteria:crit,
+        quantity:Number(val('pz_top')||'1'), status:'active' };
+      const iu=await uploadFile('sponsor-assets',$('pz_img'),'prizes'); if(iu) p.image_url=iu;
+      await rpc('admin_upsert_prize',{ p }); toast('Prize created.','ok'); return showDetail(cur);
+    }
+    if(act==='awardPrize'){ const n=await rpc('admin_award_prize',{ p_prize:btn.dataset.id }); awardsOpen=btn.dataset.id; toast(`Awarded to ${n} competitor${n===1?'':'s'}.`,'ok'); return showDetail(cur); }
+    if(act==='viewAwards'){ awardsOpen = awardsOpen===btn.dataset.id ? null : btn.dataset.id; return showDetail(cur); }
+    if(act==='markFulfilled'){ const t=prompt('Tracking # (optional):')||''; await rpc('admin_mark_fulfilled',{ p_award:btn.dataset.id, p_tracking:t||null }); toast('Marked fulfilled.','ok'); return showDetail(cur); }
+
+    if(act==='saveHouse'){
+      const video=await uploadFile('sponsor-videos',$('h_video'),'house');
+      if(!video){ toast('Choose a video clip.','err'); btn.disabled=false; return; }
+      await rpc('admin_upsert_sponsor_ad',{ p:{ name:val('h_name')||'House ad', tagline:val('h_tagline'), video_url:video,
+        click_url:val('h_click'), weight:val('h_weight')||'1', min_seconds:val('h_min')||'3', is_house:true } });
+      toast('House ad added.','ok'); return load();
+    }
+    if(act==='toggleHouse'){ await rpc('admin_upsert_sponsor_ad',{ p:{ id:btn.dataset.id, active: btn.dataset.on==='1' ? false : true } }); return load(); }
+
+    if(act==='saveTier'){ const id=btn.dataset.id; const dollars=$('tp_price_'+id).value; const sid=$('tp_sid_'+id).value.trim();
+      await rpc('admin_set_tier_pricing',{ p_tier:id, p_price_cents: dollars!=='' ? Math.round(Number(dollars)*100) : null, p_stripe_price_id: sid }); toast('Tier saved.','ok'); return load(); }
+
+    if(act==='addOfferingToggle'){ const f=$('addOfferingForm'); if(f.classList.contains('hide')){ renderAddOfferingForm(); f.classList.remove('hide'); } else { f.classList.add('hide'); f.innerHTML=''; } return; }
+    if(act==='saveOffering'){ const code=btn.dataset.code; const dv=$('of_price_'+code).value;
+      const p={ code, default_price_cents: dv!=='' ? Math.round(Number(dv)*100) : 0, billing: $('of_billing_'+code).value };
+      const tu=await uploadFile('sponsor-assets',$('of_thumb_'+code),'offering-thumbs'); if(tu) p.thumbnail_url=tu;
+      await rpc('admin_upsert_offering',{ p }); toast('Offering saved.','ok'); return load(); }
+    if(act==='toggleOfferingLive'){ await rpc('admin_upsert_offering',{ p:{ code:btn.dataset.code, live: btn.dataset.on!=='1' } }); return load(); }
+    if(act==='saveNewOffering'){ if(!val('no_name')){ toast('Name required.','err'); btn.disabled=false; return; }
+      await rpc('admin_upsert_offering',{ p:{ name:val('no_name'), category:$('no_cat').value, default_price_cents: val('no_price')?Math.round(Number(val('no_price'))*100):0, billing:$('no_billing').value, description:val('no_desc'), live:false } });
+      toast('Offering created.','ok'); return load(); }
+
+    if(act==='generateOrder'){
+      const tierSel=$('ord_tier'); const tier_id = tierSel && tierSel.value ? tierSel.value : null;
+      const codes=[...document.querySelectorAll('.cartitem:checked')].map(c=>c.dataset.code);
+      if(!tier_id && !codes.length){ toast('Pick a bundle or at least one item.','err'); btn.disabled=false; return; }
+      const { data:{ session } } = await sb.auth.getSession();
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/sponsor-checkout`, { method:'POST', headers:{ 'Content-Type':'application/json', apikey:ANON, Authorization:`Bearer ${session?.access_token}` }, body: JSON.stringify({ sponsor_id:cur, tier_id, offering_codes:codes, origin: location.origin }) });
+      const j = await res.json().catch(()=>({}));
+      if(!j.ok){ toast(j.error||'Could not create checkout.','err'); btn.disabled=false; return; }
+      const box=$('ord_link'); box.innerHTML = `<div class="link">${esc(j.url)}</div><div style="text-align:right;margin-top:6px"><button class="btn sm" id="ordCopy">Copy link</button> <a class="btn sm" href="${esc(j.url)}" target="_blank" rel="noopener">Open</a></div>`;
+      box.querySelector('#ordCopy').onclick=()=>{ navigator.clipboard.writeText(j.url); toast('Payment link copied — send it to the sponsor.','ok'); };
+      toast('Payment link ready.','ok'); btn.disabled=false; return;
+    }
+  }catch(err){ toast(err.message||'Action failed.','err'); }
+  finally{ btn.disabled=false; }
+});
+
+// live order-total as the cart changes
+document.addEventListener('change', (e)=>{ if(e.target.closest && e.target.closest('.cartchange')) updateOrderTotal(); });
+function updateOrderTotal(){
+  const el=$('ord_total'); if(!el) return;
+  let cents=0;
+  const tierSel=$('ord_tier'); if(tierSel && tierSel.value){ const t=(TIERS||[]).find(x=>x.id===tierSel.value); if(t) cents+=t.monthly_price_cents; }
+  document.querySelectorAll('.cartitem:checked').forEach(c=> cents+=Number(c.dataset.cents||0));
+  el.textContent = '$'+(cents/100).toFixed(0);
+}
+
+(async()=>{ const { data:{ session } } = await sb.auth.getSession(); if(session) await afterLogin(); })();
+</script>
+<script src="./mc-nav.js" defer></script>
+</body>
+</html>
