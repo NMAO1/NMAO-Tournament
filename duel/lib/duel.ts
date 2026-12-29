@@ -68,3 +68,11 @@ export async function myDuelResults(competitorId: string, limit = 20): Promise<D
   if (error) { console.warn("myDuelResults", error.message); return []; }
   return (data ?? []) as DuelResult[];
 }
+
+// This week's say-on-camera duel password (anti-reuse / freshness). Authenticated
+// read; mints the week's row on first access. Shown to duelists before they film.
+export async function currentDuelPassword(): Promise<string | null> {
+  const { data, error } = await supabase.rpc("current_duel_password");
+  if (error) { console.warn("currentDuelPassword", error.message); return null; }
+  return (data as string) ?? null;
+}

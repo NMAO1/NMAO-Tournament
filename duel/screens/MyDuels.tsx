@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity, Modal, ActivityIndicator } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import { neutrals, duelHues, status as statusColors } from "@nmao/design-tokens";
-import { myDuelResults, type DuelResult } from "../lib/duel";
+import { myDuelResults, currentDuelPassword, type DuelResult } from "../lib/duel";
 import { myCompetitors } from "../lib/teams";
 import Reveal from "./Reveal";
 
@@ -14,6 +14,14 @@ export default function MyDuels({ session, onAuth }: { session: Session | null; 
   const [results, setResults] = useState<DuelResult[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [reveal, setReveal] = useState<string | null>(null); // active reveal duel_id
+  const [pw, setPw] = useState<string | null>(null);         // this week's say-on-camera password
+
+  useEffect(() => {
+    if (!session) { setPw(null); return; }
+    let alive = true;
+    currentDuelPassword().then((p) => { if (alive) setPw(p); });
+    return () => { alive = false; };
+  }, [session]);
 
   useEffect(() => {
     let alive = true;
@@ -39,6 +47,18 @@ export default function MyDuels({ session, onAuth }: { session: Session | null; 
       <Text style={{ color: neutrals.muted2, fontSize: 11, fontStyle: "italic", textAlign: "center" }}>
         Skeleton — will open the event picker and call request_duel (consent-gated for minors).
       </Text>
+
+      {pw ? (
+        <View style={{ backgroundColor: neutrals.surface, borderRadius: 12, borderWidth: 1, borderColor: duelHues.gold.base, padding: 14 }}>
+          <Text style={{ color: neutrals.muted2, fontSize: 10.5, letterSpacing: 1, textTransform: "uppercase", fontWeight: "700" }}>
+            This week's password — say it on camera
+          </Text>
+          <Text style={{ color: duelHues.gold.base, fontSize: 24, fontWeight: "900", letterSpacing: 2, marginTop: 4 }}>{pw}</Text>
+          <Text style={{ color: neutrals.muted2, fontSize: 11, marginTop: 4 }}>
+            Say it before your form, one unedited take. A wrong or missing password can be reported and disqualified.
+          </Text>
+        </View>
+      ) : null}
 
       <Text style={{ color: neutrals.text, fontWeight: "800", fontSize: 14, marginTop: 8 }}>Active</Text>
       <View style={{ backgroundColor: neutrals.surface, borderRadius: 12, borderWidth: 1, borderColor: neutrals.border, padding: 16 }}>

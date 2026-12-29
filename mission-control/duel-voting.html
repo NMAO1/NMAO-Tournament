@@ -120,6 +120,12 @@
         <div class="muted2" style="font-size:11.5px">Exact-hash dedup (Phase 1). A match auto-sends the duel to moderation — review it there; this is a signal, not a verdict.</div></div>
       <div id="dedupWrap"><div class="empty">Loading…</div></div>
     </div>
+
+    <div class="card">
+      <div class="hd"><h2><span class="rail"></span>Weekly password <span class="muted2" id="pwNow"></span></h2>
+        <div class="muted2" style="font-size:11.5px">The say-on-camera code for this week. A wrong/missing-password report hides a duel only after 5 distinct reporters agree.</div></div>
+      <div id="pwWrap"><div class="empty">Loading…</div></div>
+    </div>
   </div>
 </div>
 
@@ -257,19 +263,36 @@ function renderDedup(matches, health){
       <td><span class="pill ${esc(m.moderation_status||'')}">${esc((m.moderation_status||'—').replace('_',' '))}</span></td>
       <td class="muted2">${esc(m.report_status||'—')}</td></tr>`).join('')}</tbody></table>`;
 }
+function renderPassword(pw){
+  if(!pw){ $('pwNow').textContent=''; $('pwWrap').innerHTML=`<div class="empty">Couldn't load the weekly password.</div>`; return; }
+  const phrase = pw.password ? esc(pw.password) : '— (mints on first app read)';
+  $('pwNow').innerHTML = `· week of ${esc(String(pw.week_start||''))}`;
+  const flagged = Array.isArray(pw.flagged) ? pw.flagged : [];
+  const head = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+      <span class="muted2" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Say on camera</span>
+      <span style="font-size:22px;font-weight:800;letter-spacing:.08em;color:var(--gold-soft)">${phrase}</span></div>`;
+  if(!flagged.length){ $('pwWrap').innerHTML = head + `<div class="empty">No wrong-password reports.</div>`; return; }
+  $('pwWrap').innerHTML = head + `<table><thead><tr>
+      <th>Duel</th><th style="width:150px">Distinct reporters</th><th style="width:110px">State</th></tr></thead>
+    <tbody>${flagged.map(f=>`<tr>
+      <td><b>${esc(f.challenger||'—')}</b> <small>vs</small> <b>${esc(f.opponent||'—')}</b> <small class="muted2">${esc((f.duel_id||'').slice(0,8))}</small></td>
+      <td><span class="num ${f.hidden?'':'muted2'}" style="${f.hidden?'color:#E9A0A0':''}">${esc(String(f.distinct_reporters||0))}</span> <span class="muted2">/ ${esc(String(pw.quorum||5))}</span></td>
+      <td>${f.hidden?'<span class="flag warn" style="margin:0">⚑ hidden</span>':`<span class="muted2">${esc((f.moderation_status||f.status||'—').replace('_',' '))}</span>`}</td></tr>`).join('')}</tbody></table>`;
+}
 let inFlight=false;
 async function load(){
   if(inFlight) return;            // never stack overlapping loads
   inFlight=true;
   try{
-    const [rows, gate, matches, health] = await Promise.all([
+    const [rows, gate, matches, health, pw] = await Promise.all([
       rpc('admin_voting_integrity', { p_limit: 80 }),
       rpc('admin_duel_vote_gate').catch(()=>false),
       rpc('admin_duel_video_matches', { p_limit: 60 }).catch(()=>[]),
-      rpc('admin_duel_video_hash_status').catch(()=>null)
+      rpc('admin_duel_video_hash_status').catch(()=>null),
+      rpc('admin_duel_password_review', { p_limit: 60 }).catch(()=>null)
     ]);
     const list = rows||[];
-    renderStats(list, !!gate); render(list); renderDedup(matches||[], health);
+    renderStats(list, !!gate); render(list); renderDedup(matches||[], health); renderPassword(pw);
   }catch(e){ toast(e.message||'Could not load.','err'); $('wrap').innerHTML=`<div class="empty">${esc(e.message||'Error')}</div>`; }
   finally{ inFlight=false; }
 }
