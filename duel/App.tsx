@@ -1,0 +1,83 @@
+import { useEffect, useState } from "react";
+import { View, Text, TouchableOpacity, SafeAreaView, Modal } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import type { Session } from "@supabase/supabase-js";
+import { neutrals, hues } from "@nmao/design-tokens";
+import { supabase } from "./lib/supabase";
+import Arena from "./screens/Arena";
+import MyDuels from "./screens/MyDuels";
+import Team from "./screens/Team";
+import Profile from "./screens/Profile";
+import Auth from "./screens/Auth";
+
+// ---------------------------------------------------------------------------
+// NMAO Duel — standalone client SKELETON (BLUEPRINT Track D).
+// Thin second client over the shared Tournament backend. Opens on the Arena so a
+// pure VOTER needs no competitor identity to start (voter-first, BLUEPRINT §2.3).
+// Hand-rolled tab shell mirrors the Compete app's pattern. Reveal is a modal
+// (reached from a duel result), not a tab — screen stub lives in screens/Reveal.
+// ---------------------------------------------------------------------------
+type Tab = "arena" | "myduels" | "team" | "profile";
+
+const TABS: { key: Tab; label: string; title: string; icon: string; hue: string }[] = [
+  { key: "arena", label: "Arena", title: "The Arena", icon: "⚔️", hue: hues.ruby.hi },
+  { key: "myduels", label: "My Duels", title: "My Duels", icon: "🥋", hue: hues.sapphire.hi },
+  { key: "team", label: "Team", title: "My Team", icon: "🛡️", hue: hues.emerald.hi },
+  { key: "profile", label: "Profile", title: "Profile", icon: "👤", hue: hues.gold.hi },
+];
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(false);
+  const [tab, setTab] = useState<Tab>("arena");
+  const [authOpen, setAuthOpen] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+      setSession(s);
+      if (s) setAuthOpen(false); // a fresh session closes the auth sheet
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  const active = TABS.find((t) => t.key === tab)!;
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: neutrals.bg }}>
+      <StatusBar style="light" />
+      {/* Header */}
+      <View style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: neutrals.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Text style={{ color: active.hue, fontWeight: "900", fontSize: 18, letterSpacing: 1 }}>{active.title}</Text>
+        <Text style={{ color: hues.gold.base, fontWeight: "900", fontSize: 13, letterSpacing: 2 }}>NMAO DUEL</Text>
+      </View>
+
+      {/* Body */}
+      <View style={{ flex: 1 }}>
+        {!ready ? null
+          : tab === "arena" ? <Arena session={session} onAuth={() => setAuthOpen(true)} />
+          : tab === "myduels" ? <MyDuels session={session} onAuth={() => setAuthOpen(true)} />
+          : tab === "team" ? <Team session={session} onAuth={() => setAuthOpen(true)} />
+          : <Profile session={session} onAuth={() => setAuthOpen(true)} />}
+      </View>
+
+      {/* Voter-first auth sheet — dismissable so the Arena stays browsable */}
+      <Modal visible={authOpen && !session} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setAuthOpen(false)}>
+        <Auth onClose={() => setAuthOpen(false)} />
+      </Modal>
+
+      {/* Tab bar */}
+      <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: neutrals.border, backgroundColor: neutrals.surface, paddingBottom: 18, paddingTop: 8 }}>
+        {TABS.map((t) => {
+          const on = t.key === tab;
+          return (
+            <TouchableOpacity key={t.key} onPress={() => setTab(t.key)} style={{ flex: 1, alignItems: "center", gap: 3 }}>
+              <Text style={{ fontSize: 20, opacity: on ? 1 : 0.5 }}>{t.icon}</Text>
+              <Text style={{ fontSize: 10, fontWeight: on ? "800" : "500", color: on ? t.hue : neutrals.muted2 }}>{t.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </SafeAreaView>
+  );
+}

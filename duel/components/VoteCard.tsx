@@ -1,0 +1,334 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { View, Text, TouchableOpacity, Animated, Easing } from "react-native";
+import { neutrals, hues, status } from "@nmao/design-tokens";
+import type { QueueDuel, Choice } from "../lib/duel";
+
+// =====================================================================
+// VoteCard — the heart of the Duel app's Arena: watch-to-vote card deck.
+//
+// A spectator watches the current duel (two clips), a watch-to-vote gate
+// counts down and unlocks, they pick a side, a confirmation beat plays,
+// then the deck advances to the next duel. Empty deck → quiet-arena state.
+//
+// MOCK-DATA SHELL: the data shape is EXACTLY `QueueDuel` from lib/duel.ts,
+// so real data from `voteQueue(competitorId)` feeds it unchanged. The vote
+// handler is lifted out as `onVote` so integration can map it to
+// `castVote(duelId, voterId, choice, watchedSeconds)` in one place.
+//
+// Props contract (drop-in):
+//   duels:  QueueDuel[]  — the Arena feed (pass voteQueue()'s result here).
+//   onVote: (duelId: string, choice: Choice) => void
+//           — fired once per duel when the spectator votes, AFTER the gate
+//             has unlocked (so watchedSeconds >= watchSeconds is guaranteed).
+// =====================================================================
+
+// Seconds a spectator must watch before the vote unlocks. Defaults to the
+// server's duel_watch_to_vote_seconds (15); the gate is ALSO enforced server-side
+// in cast_duel_vote_as_voter, so this must not undercut it (the real elapsed time
+// is passed to onVote). Override via the watchSeconds prop once the client fetches
+// the live setting.
+const DEFAULT_WATCH_SECONDS = 15;
+const TICK_MS = 100;            // countdown resolution
+const CONFIRM_MS = 950;         // confirmation beat before advancing
+
+type Phase = "watching" | "ready" | "voted";
+
+export default function VoteCard({
+  duels,
+  onVote,
+  watchSeconds = DEFAULT_WATCH_SECONDS,
+}: {
+  duels: QueueDuel[];
+  onVote: (duelId: string, choice: Choice, watchedSeconds: number) => void;
+  watchSeconds?: number;
+}) {
+  const [index, setIndex] = useState(0);
+  const [phase, setPhase] = useState<Phase>("watching");
+  const [elapsed, setElapsed] = useState(0);          // seconds watched on current duel
+  const [picked, setPicked] = useState<Choice | null>(null);
+
+  const progress = useRef(new Animated.Value(0)).current;   // 0→1 gate fill (ruby → gold)
+  const confirmFade = useRef(new Animated.Value(0)).current; // confirmation beat opacity
+
+  const duel = duels[index];
+
+  // Reset + run the watch-to-vote gate whenever the current duel changes.
+  useEffect(() => {
+    if (!duel) return;
+    setPhase("watching");
+    setElapsed(0);
+    setPicked(null);
+    progress.setValue(0);
+    confirmFade.setValue(0);
+
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: watchSeconds * 1000,
+      easing: Easing.linear,
+      useNativeDriver: false, // animating width %, not transform/opacity
+    }).start();
+
+    const started = Date.now();
+    const id = setInterval(() => {
+      const secs = (Date.now() - started) / 1000;
+      if (secs >= watchSeconds) {
+        setElapsed(watchSeconds);
+        setPhase("ready");
+        clearInterval(id);
+      } else {
+        setElapsed(secs);
+      }
+    }, TICK_MS);
+
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [duel?.duel_id]);
+
+  function handleVote(choice: Choice) {
+    if (!duel || phase !== "ready") return;
+    setPicked(choice);
+    setPhase("voted");
+    onVote(duel.duel_id, choice, watchSeconds);
+
+    Animated.timing(confirmFade, {
+      toValue: 1,
+      duration: 220,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
+
+    setTimeout(() => setIndex((i) => i + 1), CONFIRM_MS);
+  }
+
+  const remaining = Math.max(0, Math.ceil(watchSeconds - elapsed));
+  const barWidth = progress.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
+
+  // ---- Empty / finished deck -----------------------------------------
+  if (!duel) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 32, gap: 10 }}>
+        <Text style={{ color: hues.ruby.hi, fontWeight: "800", fontSize: 12, letterSpacing: 1 }}>
+          THE ARENA
+        </Text>
+        <Text style={{ color: neutrals.text, fontWeight: "900", fontSize: 20, textAlign: "center" }}>
+          The arena is quiet
+        </Text>
+        <Text style={{ color: neutrals.muted, fontSize: 14, lineHeight: 20, textAlign: "center" }}>
+          No duels are open for voting right now — check back soon.
+        </Text>
+      </View>
+    );
+  }
+
+  const ready = phase === "ready" || phase === "voted";
+
+  return (
+    <View
+      style={{
+        backgroundColor: neutrals.surface,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: phase === "voted" ? hues.gold.shadow : neutrals.border,
+        padding: 16,
+        gap: 12,
+      }}
+    >
+      {/* Header: duel type + live vote count */}
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Text style={{ color: hues.ruby.hi, fontWeight: "800", fontSize: 12, letterSpacing: 1 }}>
+          {duel.duel_type?.toUpperCase() || "DUEL"} · VOTING OPEN
+        </Text>
+        <Text style={{ color: neutrals.muted2, fontSize: 11 }}>
+          {duel.vote_count} {duel.vote_count === 1 ? "vote" : "votes"}
+        </Text>
+      </View>
+
+      {/* The two clips side-by-side */}
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <ClipPane
+          name={duel.challenger_name}
+          school={duel.challenger_school}
+          side="CHALLENGER"
+          hue={hues.ruby}
+          highlighted={picked === "challenger"}
+          dimmed={phase === "voted" && picked !== "challenger"}
+        />
+        <ClipPane
+          name={duel.opponent_name}
+          school={duel.opponent_school}
+          side="OPPONENT"
+          hue={hues.sapphire}
+          highlighted={picked === "opponent"}
+          dimmed={phase === "voted" && picked !== "opponent"}
+        />
+      </View>
+
+      {/* Watch-to-vote gate */}
+      {!ready ? (
+        <View style={{ gap: 6 }}>
+          <View
+            style={{
+              height: 8,
+              borderRadius: 999,
+              backgroundColor: neutrals.bg,
+              borderWidth: 1,
+              borderColor: neutrals.border,
+              overflow: "hidden",
+            }}
+          >
+            <Animated.View
+              style={{ height: "100%", width: barWidth, backgroundColor: hues.ruby.base }}
+            />
+          </View>
+          <Text style={{ color: neutrals.muted, fontSize: 12, textAlign: "center" }}>
+            Keep watching to vote · {remaining}s
+          </Text>
+        </View>
+      ) : (
+        <Text
+          style={{
+            color: hues.gold.hi,
+            fontSize: 12,
+            fontWeight: "800",
+            letterSpacing: 1,
+            textAlign: "center",
+          }}
+        >
+          {phase === "voted" ? "VOTE LOCKED IN" : "✦ VOTE UNLOCKED ✦"}
+        </Text>
+      )}
+
+      {/* Vote buttons */}
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <VoteButton
+          label={`Vote ${firstToken(duel.challenger_name)}`}
+          enabled={phase === "ready"}
+          chosen={picked === "challenger"}
+          onPress={() => handleVote("challenger")}
+        />
+        <VoteButton
+          label={`Vote ${firstToken(duel.opponent_name)}`}
+          enabled={phase === "ready"}
+          chosen={picked === "opponent"}
+          onPress={() => handleVote("opponent")}
+        />
+      </View>
+
+      {/* Confirmation beat */}
+      {phase === "voted" ? (
+        <Animated.Text
+          style={{
+            opacity: confirmFade,
+            color: status.success,
+            fontSize: 13,
+            fontWeight: "700",
+            textAlign: "center",
+          }}
+        >
+          Thanks — tallying the next duel…
+        </Animated.Text>
+      ) : null}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------
+// A single clip placeholder (no real video URL in mock — that's expected).
+// ---------------------------------------------------------------------
+function ClipPane({
+  name,
+  school,
+  side,
+  hue,
+  highlighted,
+  dimmed,
+}: {
+  name: string;
+  school: string;
+  side: string;
+  hue: { hi: string; base: string; shadow: string };
+  highlighted: boolean;
+  dimmed: boolean;
+}) {
+  return (
+    <View
+      style={{
+        flex: 1,
+        borderRadius: 12,
+        backgroundColor: neutrals.bg,
+        borderWidth: highlighted ? 2 : 1,
+        borderColor: highlighted ? hues.gold.base : neutrals.border,
+        opacity: dimmed ? 0.4 : 1,
+        overflow: "hidden",
+      }}
+    >
+      <View
+        style={{
+          height: 128,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: neutrals.surface2,
+        }}
+      >
+        <Text style={{ color: hue.hi, fontSize: 10, fontWeight: "800", letterSpacing: 1 }}>{side}</Text>
+        <Text style={{ color: neutrals.muted2, fontSize: 10, marginTop: 4 }}>clip preview</Text>
+      </View>
+      <View style={{ padding: 10, gap: 2 }}>
+        <Text style={{ color: neutrals.text, fontWeight: "800", fontSize: 14 }} numberOfLines={1}>
+          {name}
+        </Text>
+        <Text style={{ color: neutrals.muted, fontSize: 11 }} numberOfLines={1}>
+          {school}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------
+// Vote button — gold (unlock energy) when enabled, inert while gated.
+// ---------------------------------------------------------------------
+function VoteButton({
+  label,
+  enabled,
+  chosen,
+  onPress,
+}: {
+  label: string;
+  enabled: boolean;
+  chosen: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      disabled={!enabled}
+      activeOpacity={0.85}
+      style={{
+        flex: 1,
+        borderRadius: 12,
+        paddingVertical: 13,
+        alignItems: "center",
+        backgroundColor: chosen ? hues.gold.hi : enabled ? hues.gold.base : neutrals.surface2,
+        borderWidth: 1,
+        borderColor: enabled || chosen ? hues.gold.shadow : neutrals.border,
+      }}
+    >
+      <Text
+        style={{
+          color: enabled || chosen ? "#141210" : neutrals.muted2,
+          fontWeight: "800",
+          fontSize: 14,
+        }}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
+// First name token for compact button labels ("Ava K." → "Ava").
+function firstToken(name: string): string {
+  return (name ?? "").trim().split(/\s+/)[0] || name;
+}
