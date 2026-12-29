@@ -47,7 +47,9 @@ grant execute on function public.admin_set_sponsor_service_area(uuid, numeric, n
 
 -- Re-create admin_list_sponsors to also return website + the service-area fields
 -- (appended at the end, so existing callers are unaffected). Gate unchanged
--- (nmao.is_staff(), matching migration 20260819100000).
+-- (nmao.is_staff(), matching migration 20260819100000). Must DROP first:
+-- CREATE OR REPLACE can't change a function's OUT/return-table columns (42P13).
+drop function if exists public.admin_list_sponsors();
 create or replace function public.admin_list_sponsors()
 returns table (id uuid, company_name text, status text, tier_id uuid, tier_name text, logo_url text,
                tagline text, contact_email text, ad_count int, product_count int,
