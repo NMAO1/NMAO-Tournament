@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, TouchableOpacity, Animated, Easing } from "react-native";
+import { View, Text, TouchableOpacity, Animated, Easing, Image } from "react-native";
 import { neutrals, duelHues, status } from "@nmao/design-tokens";
 import type { QueueDuel, Choice } from "../lib/duel";
+import type { SponsorFrame } from "../lib/frames";
 
 // =====================================================================
 // VoteCard — the heart of the Duel app's Arena: watch-to-vote card deck.
@@ -152,6 +153,7 @@ export default function VoteCard({
           hue={duelHues.crimson}
           highlighted={picked === "challenger"}
           dimmed={phase === "voted" && picked !== "challenger"}
+          sponsorFrame={duel.challengerFrame}
         />
         <ClipPane
           name={duel.opponent_name}
@@ -160,6 +162,7 @@ export default function VoteCard({
           hue={duelHues.azure}
           highlighted={picked === "opponent"}
           dimmed={phase === "voted" && picked !== "opponent"}
+          sponsorFrame={duel.opponentFrame}
         />
       </View>
 
@@ -242,6 +245,7 @@ function ClipPane({
   hue,
   highlighted,
   dimmed,
+  sponsorFrame,
 }: {
   name: string;
   school: string;
@@ -249,15 +253,20 @@ function ClipPane({
   hue: { hi: string; base: string; shadow: string };
   highlighted: boolean;
   dimmed: boolean;
+  sponsorFrame?: SponsorFrame | null;
 }) {
+  // An equipped sponsor frame rings the clip in the sponsor's accent color and
+  // adds a "presented by" band. The vote-pick gold highlight always wins.
+  const framed = !!sponsorFrame;
+  const accent = sponsorFrame?.accentColor ?? hue.base;
   return (
     <View
       style={{
         flex: 1,
         borderRadius: 12,
         backgroundColor: neutrals.bg,
-        borderWidth: highlighted ? 2 : 1,
-        borderColor: highlighted ? duelHues.gold.base : neutrals.border,
+        borderWidth: highlighted || framed ? 2 : 1,
+        borderColor: highlighted ? duelHues.gold.base : framed ? accent : neutrals.border,
         opacity: dimmed ? 0.4 : 1,
         overflow: "hidden",
       }}
@@ -281,6 +290,37 @@ function ClipPane({
           {school}
         </Text>
       </View>
+      {sponsorFrame ? <SponsorBand frame={sponsorFrame} /> : null}
+    </View>
+  );
+}
+
+// "Presented by" band at the foot of a framed clip — sponsor accent + logo/label.
+function SponsorBand({ frame }: { frame: SponsorFrame }) {
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        backgroundColor: frame.accentColor + "22",
+        borderTopWidth: 1,
+        borderTopColor: frame.accentColor,
+      }}
+    >
+      {frame.logoUrl ? (
+        <Image source={{ uri: frame.logoUrl }} style={{ width: 16, height: 16, borderRadius: 4 }} />
+      ) : (
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: frame.accentColor }} />
+      )}
+      <Text
+        style={{ color: frame.accentColor, fontSize: 9, fontWeight: "800", letterSpacing: 0.5, flex: 1 }}
+        numberOfLines={1}
+      >
+        PRESENTED BY {frame.label.toUpperCase()}
+      </Text>
     </View>
   );
 }

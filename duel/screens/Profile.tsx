@@ -4,6 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { neutrals, duelHues } from "@nmao/design-tokens";
 import { signOutUser } from "../lib/auth";
 import { myCompetitors, type MyCompetitor } from "../lib/teams";
+import SponsorFramePicker from "../components/SponsorFramePicker";
 
 // SKELETON — Profile: rating, win/streak, living frame, voter stats (votes cast,
 // streak, "called it" accuracy — surfaced from voter_stats), sticker book, and
@@ -55,6 +56,9 @@ export default function Profile({ session, onAuth, onBecome }: { session: Sessio
           </View>
         ) : null
       ) : null}
+
+      {/* Equip a sponsor frame (renders only when one is available to this competitor). */}
+      {session && comp ? <SponsorFramePicker competitorId={comp.id} /> : null}
 
       <Text style={{ color: neutrals.text, fontWeight: "800", fontSize: 14 }}>Voter stats</Text>
       <View style={{ backgroundColor: neutrals.surface, borderRadius: 12, borderWidth: 1, borderColor: neutrals.border, padding: 16 }}>

@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import type { SponsorFrame } from "./frames";
 
 // Thin wrappers over the SAME dueling RPCs the Compete app uses (the engine is
 // shared — see app/lib/duel.ts). Skeleton surface only; extend as screens grow.
@@ -9,6 +10,10 @@ export type QueueDuel = {
   vote_count: number;
   challenger_id: string; challenger_name: string; challenger_school: string; challenger_video: string | null;
   opponent_id: string; opponent_name: string; opponent_school: string; opponent_video: string | null;
+  // Equipped sponsor frames, merged in client-side (see lib/frames.ts). Optional
+  // so the mock/teaser feed and un-enriched callers stay valid.
+  challengerFrame?: SponsorFrame | null;
+  opponentFrame?: SponsorFrame | null;
 };
 export type Choice = "challenger" | "opponent";
 

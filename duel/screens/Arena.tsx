@@ -4,6 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { neutrals, duelHues, status } from "@nmao/design-tokens";
 import type { Choice, QueueDuel } from "../lib/duel";
 import { spectatorQueue, castVoteAsVoter } from "../lib/duel";
+import { sponsorFramesFor } from "../lib/frames";
 import { duelSponsor, type Sponsor } from "../lib/sponsor";
 import { mockDuels } from "../lib/mockDuels";
 import VoteCard from "../components/VoteCard";
@@ -37,7 +38,14 @@ export default function Arena({ session, onAuth }: { session: Session | null; on
   const load = useCallback(async () => {
     if (!session) { setDuels([]); return; }
     setLoading(true);
-    setDuels(await spectatorQueue());
+    const q = await spectatorQueue();
+    // Merge each competitor's equipped sponsor frame (one batched call per feed).
+    const frames = await sponsorFramesFor(q.flatMap((d) => [d.challenger_id, d.opponent_id]));
+    setDuels(q.map((d) => ({
+      ...d,
+      challengerFrame: frames[d.challenger_id] ?? null,
+      opponentFrame: frames[d.opponent_id] ?? null,
+    })));
     setLoading(false);
   }, [session]);
 
