@@ -442,6 +442,18 @@ function renderDetail(s, ads, products, ents, frame, titles, events, prizes, awa
     </div>
 
     <div class="subcard">
+      <div class="hd"><h3>◆ Service area &nbsp;<span class="muted2">"near your team" local targeting — Dueliverse store</span></h3></div>
+      <div class="muted2" style="font-size:11px;margin-bottom:8px">A sponsor shows <b>NEAR YOUR TEAM</b> when the viewer's team school is within the radius of this center, <b>or</b> the team's state is listed. Leave all blank = no local flag (sponsor still shows nationally). Independent of the per-offering targeting below.</div>
+      <div class="frm" style="padding:0">
+        <div><label>Center latitude</label><input id="sa_lat" value="${s.service_lat ?? ''}" placeholder="e.g. 40.6782"/></div>
+        <div><label>Center longitude</label><input id="sa_lng" value="${s.service_lng ?? ''}" placeholder="e.g. -73.9442"/></div>
+        <div><label>Radius (miles)</label><input id="sa_radius" value="${s.service_radius_miles ?? ''}" placeholder="e.g. 50"/></div>
+        <div><label>Local states (2-letter)</label><input id="sa_states" value="${(s.service_states||[]).join(', ')}" placeholder="all off — or NY, NJ"/></div>
+        <div class="actions-row"><button class="btn gold sm" data-act="saveServiceArea">Save service area</button></div>
+      </div>
+    </div>
+
+    <div class="subcard">
       <div class="hd" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
         <h3>◆ Offerings &nbsp;<span class="muted2">what this sponsor gets</span></h3>
         <div style="display:flex;gap:6px;align-items:center">
@@ -676,6 +688,13 @@ document.addEventListener('click', async (e)=>{
       await rpc('admin_set_entitlement_targeting',{ p_sponsor:cur, p_offering:btn.dataset.code,
         p_age:csv($('tg_age').value), p_states:csv($('tg_state').value).map(x=>x.toUpperCase()), p_regions:csv($('tg_region').value), p_events:csv($('tg_event').value), p_ranks:csv($('tg_rank').value) });
       toast('Targeting saved.','ok'); return showDetail(cur); }
+    if(act==='saveServiceArea'){
+      const lat=parseFloat(val('sa_lat')), lng=parseFloat(val('sa_lng')), rad=parseFloat(val('sa_radius'));
+      await rpc('admin_set_sponsor_service_area',{ p_sponsor:cur,
+        p_lat: isFinite(lat)?lat:null, p_lng: isFinite(lng)?lng:null,
+        p_radius_miles: isFinite(rad)?rad:null,
+        p_states: csv($('sa_states').value).map(x=>x.toUpperCase()) });
+      toast('Service area saved.','ok'); return showDetail(cur); }
 
     if(act==='saveAd'){
       const video=await uploadFile('sponsor-videos',$('ad_video'),'ads');
