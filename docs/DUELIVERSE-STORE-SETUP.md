@@ -1,45 +1,55 @@
-# Dueliverse — store setup (credential-gated steps)
+# Dueliverse — store setup runbook (credential-gated steps)
 
-These are the steps that need Brad's accounts/credentials and so can't be scripted here.
-Everything else (eas.json, placeholder assets, app.json field spec) is already in the repo.
-App identity: name **Dueliverse**, slug `nmao-duel`, bundle/package **us.nmao.duel**,
-Expo org **nmao3** (same org as Compete), Apple Team **BYS8GWQB7Y**.
+The steps that need Brad's accounts/credentials, so they can't be scripted here. Everything
+code-side (eas.json, app.json, native project, EFs, COPPA gates, metadata answers) is in the repo.
+Form answers (privacy labels, data-safety, age-rating) are drafted in **`docs/DUELIVERSE-STORE-METADATA.md`** — copy from there.
+
+**App identity:** name **Dueliverse** · slug `nmao-duel` · bundle/package **us.nmao.duel** ·
+Expo org **nmao3** · projectId `7daa8512-190b-45a8-bcc9-2ee1d9ea0134` · Apple Team **BYS8GWQB7Y**.
+
+---
+
+## ⚠️ 0. Decide these FIRST — they gate everything below
+Both are in `DUELIVERSE-STORE-METADATA.md` §E. Picking the store rating/labels before these are settled means redoing them.
+- ☐ **Age-rating strategy.** A UGC + mild-sport-violence app points to Apple **17+**, but 17+ bars the under-18 competitors the product courts. Choose: (a) adults + guardian-managed minor path, (b) lower rating with the full consent/moderation stack live, or (c) **voters-only at launch, defer minor competitors** (lowest-risk fastest path). Drives the whole store posture.
+- ☐ **Consent collection on/off at launch (counsel).** The guardian-consent VPC flow is env-gated OFF (`DUEL_CONSENT_ENABLED`). If launching voters-only (option c), it can stay off and minors simply can't upload. If minors compete at launch, counsel must approve a non-monetary VPC method first.
+
+---
 
 ## 1. Expo / EAS
-1. `cd duel && eas login` (the nmao3 account).
-2. `eas init` — creates the EAS project and writes `extra.eas.projectId` + `owner: "nmao3"`
-   into app.json. (Apply the rest of the app.json field spec first — see the PR/commit note.)
-3. First builds:
-   - `eas build --profile development --platform ios` (simulator/dev-client) for local testing.
-   - `eas build --profile preview --platform android` for an internal APK/AAB.
-   - `eas build --profile production --platform all` once art + store records exist.
+- ✅ `eas login` (nmao3) + `eas init` — projectId written to `app.json`.
+- ✅ iOS **simulator dev build** built, installed, facade verified on-device.
+- ☐ **Android internal build:** `cd duel && eas build --profile preview --platform android` → internal APK/AAB for testing.
+- ☐ **Production builds** (after art + store records exist): `eas build --profile production --platform all`.
 
 ## 2. Apple — App Store Connect
-1. **Reserve the name "Dueliverse"** in App Store Connect (brand is coined/distinctive; do a
-   quick clearance first — see the app.json brand note).
-2. Create the app record: bundle id **us.nmao.duel** (register it in the Apple Developer
-   portal if not present), primary language, SKU.
-3. Copy the numeric **ASC App ID** into `duel/eas.json` → `submit.production.ios.ascAppId`
-   (currently `REPLACE_WITH_DUELIVERSE_ASC_APP_ID`).
-4. Age rating questionnaire + **privacy nutrition labels** (declare: account/email, user
-   content = videos, identifiers; third parties = none for tracking).
-5. App Privacy → data deletion: the in-app "Delete my account" (this build) satisfies
-   Guideline 5.1.1(v).
-6. `eas submit --profile production --platform ios`.
+- ☐ **Reserve the name "Dueliverse"** (coined/distinctive; do a quick clearance first — see the brand note in `app.json`).
+- ☐ Register bundle id **us.nmao.duel** in the Apple Developer portal (if not already), then create the ASC app record (primary language, SKU).
+- ☐ Copy the numeric **ASC App ID** into `duel/eas.json` → `submit.production.ios.ascAppId` (currently `REPLACE_WITH_DUELIVERSE_ASC_APP_ID`).
+- ☐ **App Privacy "nutrition label"** — enter from metadata doc **§B**. (No ATT prompt: nothing is used for tracking.)
+- ☐ **Age rating** questionnaire — answers in metadata doc **§D** (depends on decision 0).
+- ✅ **Data deletion** requirement (Guideline 5.1.1(v)) — satisfied by in-app Profile → Delete my account (`delete-account` EF, Verify JWT ON, deployed).
+- ☐ Screenshots (needs final art) + privacy-policy URL (decision in §E).
+- ☐ `eas submit --profile production --platform ios`.
 
 ## 3. Google — Play Console
-1. Create the app: package **us.nmao.duel**; enable **Play App Signing**.
-2. Reuse the existing Play **service-account key** (Play Developer API already provisioned for
-   NMAO) — place it at `duel/play-service-account.json` (git-ignored; do NOT commit) or point
-   `submit.production.android.serviceAccountKeyPath` at its real path.
-3. **Data Safety** form (videos = user content, email, identifiers; no data sold/shared for
-   ads) + target audience & content (UGC + minors → declare carefully) + IARC content rating.
-4. Upload the **feature graphic** (1024×500) + screenshots.
-5. `eas submit --profile production --platform android` to the `internal` track first.
+- ☐ Create the app: package **us.nmao.duel**; enable **Play App Signing**.
+- ☐ **Service-account key** — reuse the existing Play Developer API service account (already provisioned for NMAO; see memory). Place at `duel/play-service-account.json` (git-ignored — **do NOT commit**) or point `submit.production.android.serviceAccountKeyPath` at its path.
+- ☐ **Data safety** form — from metadata doc **§C**.
+- ☐ **Content rating (IARC)** questionnaire — from metadata doc **§D**; set target-age bands per decision 0. (Any under-13 band ⇒ Google Play **Families** obligations.)
+- ☐ **Data-deletion URL** (Play requires a public URL even though deletion is in-app) — §E item 3.
+- ☐ Feature graphic (1024×500) + screenshots (needs final art).
+- ☐ `eas submit --profile production --platform android` → **internal** track first.
 
-## 4. Both stores — before review
-- Final icon/splash/adaptive art dropped into `duel/assets/` (same paths).
-- Privacy-policy URL + support URL live and linked in-app.
-- A **reviewer demo account** that reaches the full flow (auth → consent → enter duel → vote →
-  report), noted in the review notes along with the UGC/moderation and minor-consent design.
-- Account-deletion EF (`delete-account`) deployed (Verify JWT ON) and reachable from Profile.
+## 4. Both stores — before submitting for review
+- ☐ **Final art** dropped into `duel/assets/` at the same paths (`icon.png`, `splash.png`, `adaptive-icon.png`) — replaces the gold placeholders. Then rebuild production.
+- ☐ **Privacy-policy URL** + **support URL** live and linked (the in-app EULA points at `https://nmao.us/terms` — confirm it exists / carries the policy; §E item 3).
+- ☐ **Reviewer demo account** that reaches the full flow (sign up → vote; and, if minors compete at launch, the guardian-consent path). Note it in review notes **with** the UGC/moderation design (report + block + EULA zero-tolerance + 24h action) and the minor-consent model — reviewers scrutinize UGC apps (Apple 1.2 / Play UGC policy).
+- ✅ `delete-account` EF deployed (Verify JWT ON), reachable from Profile.
+- ✅ Camera/mic permissions removed (only media-library remains) — nothing extra to justify in review.
+
+---
+
+### Pointers
+- Form answers: `docs/DUELIVERSE-STORE-METADATA.md` (privacy policy, Apple labels §B, Play data-safety §C, ratings §D, open questions §E).
+- Full engineering status + COPPA model: memory `dueliverse-submission-checklist`.
