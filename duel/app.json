@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#141210"
+      "backgroundColor": "#0b0a0c"
     },
     "comment": "Brand LOCKED 2026-12-29: standalone consumer name = \"Dueliverse\" (Duel + universe — the expanding world of head-to-head duels across verticals; the \"-verse\" nods to the dance/music/gymnastics expansion). Coined/distinctive → no exact OR near match in the App Store catalog and no existing product/company found (web), so listing availability is strong and trademark risk low (still: reserve in App Store Connect + a quick clearance before art/spend). Publisher = NMAO Inc., so bundleIdentifier/package stay under us.nmao.*, and the internal slug + URL scheme keep \"nmao-duel\" on purpose (unique + user-invisible; do NOT churn them for the brand). TODO before submission: (1) reserve \"Dueliverse\" in App Store Connect; (2) designer icon + splash + screenshots; (3) eas init to set owner (nmao3) + extra.eas.projectId.",
     "ios": {
@@ -26,7 +26,8 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#141210"
+        "backgroundImage": "./assets/adaptive-bg.png",
+        "backgroundColor": "#0b0a0c"
       },
       "permissions": []
     },

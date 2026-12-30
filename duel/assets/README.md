@@ -1,14 +1,16 @@
 # Dueliverse app assets
 
-The `.png` files here are **solid-color placeholders** (brand gold / near-black) so the
-app config is buildable today. Replace each with final art at the SAME path + dimensions
-before store submission — no app.json change needed if the paths stay the same.
+The `.png` files here are the **final branded art** — gold crossed-swords mark with a
+white-hot clash flash, on a vibrant crimson↔azure field (the two duel corners) over
+near-black. Regenerated from `scratchpad/mkart2.py` (SVG → Chrome headless raster).
+Replace at the SAME path + dimensions if revised — no app.json change needed if paths stay.
 
 | File | Dimensions | Used for | Notes |
 |------|-----------|----------|-------|
-| `icon.png` | 1024×1024 | iOS app icon + base icon | No transparency, no rounded corners (the OS masks). Full-bleed art. |
-| `adaptive-icon.png` | 1024×1024 | Android adaptive icon **foreground** | Keep the logo within the center ~66% safe zone; outer ring may be cropped to a circle/squircle. Transparent background OK. Paired with `android.adaptiveIcon.backgroundColor` in app.json. |
-| `splash.png` | 1242×2436 (portrait) | Launch splash | Rendered `resizeMode: "contain"` on `backgroundColor` (near-black `#141210`). A centered logo on transparent/solid works best. |
+| `icon.png` | 1024×1024 | iOS app icon + base icon | No transparency, no rounded corners (the OS masks). Full-bleed vibrant art. |
+| `adaptive-icon.png` | 1024×1024 | Android adaptive icon **foreground** | Swords + clash on transparent; kept within the center ~66% safe zone. |
+| `adaptive-bg.png` | 1024×1024 | Android adaptive icon **background** | Vibrant crimson/azure glow field (no swords). Wired via `android.adaptiveIcon.backgroundImage`; `backgroundColor #0b0a0c` is the fallback. |
+| `splash.png` | 1242×2436 (portrait) | Launch splash | Mark + glowing "DUELIVERSE" wordmark + "WHERE LEGENDS CLASH". Rendered `resizeMode: "contain"` on `backgroundColor` `#0b0a0c` (matches the art so any letterbox is seamless). |
 
 Store-listing art (NOT bundled — uploaded in the stores, see `docs/DUELIVERSE-STORE-SETUP.md`):
 - iOS screenshots: 6.7" (1290×2796) and 6.5" (1242×2688); iPad 12.9" (2048×2732) since `supportsTablet` is true.
