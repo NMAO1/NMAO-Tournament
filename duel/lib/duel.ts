@@ -76,3 +76,17 @@ export async function currentDuelPassword(): Promise<string | null> {
   if (error) { console.warn("currentDuelPassword", error.message); return null; }
   return (data as string) ?? null;
 }
+
+export type ReportReason = "wrong_password" | "inappropriate" | "not_martial_arts" | "harassment" | "other";
+// Spectator report (voter identity). Anti-grief server-side: confirmed-email
+// account, must have watched+voted this duel, one report per reason, identity
+// recorded for false-report penalties. wrong_password hides only at 5 distinct
+// reporters; safety reasons hide immediately.
+export async function reportDuelAsVoter(
+  duelId: string, target: Choice | "other", reason: ReportReason,
+): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await supabase.rpc("report_duel_as_voter", {
+    p_duel_id: duelId, p_target: target, p_reason: reason,
+  });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}

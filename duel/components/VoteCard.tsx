@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, TouchableOpacity, Animated, Easing, Image } from "react-native";
+import { View, Text, TouchableOpacity, Animated, Easing, Image, Alert } from "react-native";
 import { neutrals, duelHues, status } from "@nmao/design-tokens";
-import type { QueueDuel, Choice } from "../lib/duel";
+import { reportDuelAsVoter, type QueueDuel, type Choice, type ReportReason } from "../lib/duel";
 import type { SponsorFrame } from "../lib/frames";
 
 // =====================================================================
@@ -101,6 +101,45 @@ export default function VoteCard({
     setTimeout(() => setIndex((i) => i + 1), CONFIRM_MS);
   }
 
+  function openReport() {
+    if (!duel) return;
+    const reasons: { label: string; code: ReportReason }[] = [
+      { label: "Wrong or missing password", code: "wrong_password" },
+      { label: "Inappropriate or unsafe", code: "inappropriate" },
+      { label: "Not a martial arts entry", code: "not_martial_arts" },
+      { label: "Bullying or harassment", code: "harassment" },
+    ];
+    Alert.alert("Report this duel", "Why are you reporting it?", [
+      ...reasons.map((r) => ({ text: r.label, onPress: () => confirmReport(r.code) })),
+      { text: "Cancel", style: "cancel" as const },
+    ]);
+  }
+
+  function confirmReport(reason: ReportReason) {
+    const duelId = duel?.duel_id;
+    if (!duelId) return;
+    Alert.alert(
+      "Please confirm this report",
+      "Only report if you genuinely believe this. Reports are recorded to your account — false or abusive reports can lead to penalties or suspension.",
+      [
+        { text: "Cancel", style: "cancel" as const },
+        {
+          text: "Submit report",
+          style: "destructive" as const,
+          onPress: async () => {
+            const res = await reportDuelAsVoter(duelId, "other", reason);
+            Alert.alert(
+              res.ok ? "Reported" : "Couldn't report",
+              res.ok
+                ? "Thanks — our team will review this duel."
+                : res.error || "Please try again in a moment.",
+            );
+          },
+        },
+      ],
+    );
+  }
+
   const remaining = Math.max(0, Math.ceil(watchSeconds - elapsed));
   const barWidth = progress.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
 
@@ -188,17 +227,22 @@ export default function VoteCard({
           </Text>
         </View>
       ) : (
-        <Text
-          style={{
-            color: duelHues.gold.hi,
-            fontSize: 12,
-            fontWeight: "800",
-            letterSpacing: 1,
-            textAlign: "center",
-          }}
-        >
-          {phase === "voted" ? "VOTE LOCKED IN" : "✦ VOTE UNLOCKED ✦"}
-        </Text>
+        <View style={{ gap: 6, alignItems: "center" }}>
+          <Text
+            style={{
+              color: duelHues.gold.hi,
+              fontSize: 12,
+              fontWeight: "800",
+              letterSpacing: 1,
+              textAlign: "center",
+            }}
+          >
+            {phase === "voted" ? "VOTE LOCKED IN" : "✦ VOTE UNLOCKED ✦"}
+          </Text>
+          <TouchableOpacity onPress={openReport} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Text style={{ color: neutrals.muted2, fontSize: 11 }}>⚑ Report a problem</Text>
+          </TouchableOpacity>
+        </View>
       )}
 
       {/* Vote buttons */}
