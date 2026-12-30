@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import { neutrals, duelHues, status } from "@nmao/design-tokens";
 import type { Choice, QueueDuel } from "../lib/duel";
@@ -11,6 +11,7 @@ import { mockDuels } from "../lib/mockDuels";
 import { mockVerdict } from "../lib/mockReveal";
 import type { DuelVerdict } from "../lib/reveal";
 import VoteCard from "../components/VoteCard";
+import ShowdownSkeleton from "../components/ShowdownSkeleton";
 import SponsorAd from "../components/SponsorAd";
 
 // Frequency cap: show the Arena sponsor interstitial at most once per app
@@ -92,7 +93,7 @@ export default function Arena({ session, onAuth, onReveal }: { session: Session 
       ) : null}
 
       {session && loading ? (
-        <View style={{ padding: 28, alignItems: "center" }}><ActivityIndicator color={duelHues.gold.base} /></View>
+        <ShowdownSkeleton />
       ) : (
         <VoteCard duels={feed} onVote={handleVote} watchSeconds={session ? 15 : 4} />
       )}

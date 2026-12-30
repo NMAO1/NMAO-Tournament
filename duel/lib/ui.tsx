@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { Text, Platform, TouchableOpacity, Animated, Easing, type ViewStyle, type TextStyle, type StyleProp } from "react-native";
+import { View, Text, Platform, TouchableOpacity, Animated, Easing, type ViewStyle, type TextStyle, type StyleProp } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { duelMetalStops, spectrumStops, duelHues, type DuelHue } from "@nmao/design-tokens";
+import { duelMetalStops, spectrumStops, duelHues, neutrals, type DuelHue } from "@nmao/design-tokens";
 
 // expo-linear-gradient wants a 2+ color tuple, not string[].
 type GradientColors = readonly [string, string, ...string[]];
@@ -131,4 +131,41 @@ export function AnimatedCount({
   }, [value, from, duration, anim]);
 
   return <Animated.Text style={style}>{display.toLocaleString()}</Animated.Text>;
+}
+
+const SHIMMER_COLORS = ["transparent", "rgba(255,255,255,0.05)", "rgba(255,255,255,0.11)", "rgba(255,255,255,0.05)", "transparent"] as const;
+
+/**
+ * Wraps skeleton placeholders and sweeps a soft light band across them on a loop
+ * — the branded "loading" shimmer. Measures its own width so the band travels the
+ * full surface. Children are the grey placeholder blocks (see SkelBlock).
+ */
+export function Shimmer({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const [w, setW] = useState(0);
+  const x = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!w) return;
+    const loop = Animated.loop(
+      Animated.timing(x, { toValue: 1, duration: 1300, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [w, x]);
+  const band = Math.max(90, w * 0.55);
+  const translateX = x.interpolate({ inputRange: [0, 1], outputRange: [-band, w] });
+  return (
+    <View style={[{ overflow: "hidden" }, style]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {children}
+      {w > 0 ? (
+        <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, width: band, transform: [{ translateX }] }}>
+          <LinearGradient colors={SHIMMER_COLORS as unknown as GradientColors} {...HORIZ} style={{ flex: 1 }} />
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+}
+
+/** A single grey placeholder block for skeletons (inside a <Shimmer>). */
+export function SkelBlock({ style }: { style?: StyleProp<ViewStyle> }) {
+  return <View style={[{ backgroundColor: neutrals.surface2, borderRadius: 6 }, style]} />;
 }
