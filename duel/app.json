@@ -28,16 +28,16 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#141210"
       },
-      "permissions": [
-        "android.permission.RECORD_AUDIO"
-      ]
+      "permissions": []
     },
     "plugins": [
       "expo-video",
       [
         "expo-image-picker",
         {
-          "photosPermission": "Dueliverse needs access to your videos so you can upload your duel entry."
+          "photosPermission": "Dueliverse needs access to your videos so you can upload your duel entry.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       "expo-font"

@@ -106,7 +106,7 @@
 				13B07F8E1A680F5B00A75B9A /* Resources */,
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */,
-				11F98E9A8E004A15A9DE4740 /* [Expo Dev Launcher] Strip Local Network Keys for Release */,
+				BE6602921C0E4CCA9FF5DEFD /* [Expo Dev Launcher] Strip Local Network Keys for Release */,
 			);
 			buildRules = (
 			);
@@ -223,7 +223,7 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Dueliverse/Pods-Dueliverse-resources.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		11F98E9A8E004A15A9DE4740 /* [Expo Dev Launcher] Strip Local Network Keys for Release */ = {
+		BE6602921C0E4CCA9FF5DEFD /* [Expo Dev Launcher] Strip Local Network Keys for Release */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (

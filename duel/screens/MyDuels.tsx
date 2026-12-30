@@ -74,7 +74,7 @@ export default function MyDuels({ session, onAuth }: { session: Session | null; 
           if (!res.ok) { Alert.alert("Couldn't enter", res.error || "Try again."); return; }
           Alert.alert(res.queued ? "You're in the queue" : "Matched!", res.queued
             ? "We'll match you when an opponent joins. Check back here."
-            : "You've been matched — upload your video below when you're ready.");
+            : "You've been matched — see your active duels below to continue.");
           await refresh(competitorId);
         },
       })),
@@ -100,6 +100,7 @@ export default function MyDuels({ session, onAuth }: { session: Session | null; 
 
   async function uploadFor(duel: ActiveDuel) {
     if (!competitorId) return;
+    if (busy) return; // one upload at a time — don't clobber an in-flight one
     const go = await new Promise<boolean>((resolve) => {
       Alert.alert(
         "Film your duel video",
