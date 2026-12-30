@@ -8,6 +8,8 @@ import { sponsorFramesFor } from "../lib/frames";
 import { duelSponsor, type Sponsor } from "../lib/sponsor";
 import { titleSponsorSeason, type TitleSponsor } from "../lib/titles";
 import { mockDuels } from "../lib/mockDuels";
+import { mockVerdict } from "../lib/mockReveal";
+import type { DuelVerdict } from "../lib/reveal";
 import VoteCard from "../components/VoteCard";
 import SponsorAd from "../components/SponsorAd";
 
@@ -20,7 +22,7 @@ let adShownThisSession = false;
 // (duel_spectator_queue); votes are REAL (cast_duel_vote_as_voter). Signed-out →
 // mock duels as a teaser, and voting nudges a free account. Clips are placeholders
 // for now (COPPA: minor-video display is gated on the consent + storage work).
-export default function Arena({ session, onAuth }: { session: Session | null; onAuth: () => void }) {
+export default function Arena({ session, onAuth, onReveal }: { session: Session | null; onAuth: () => void; onReveal: (r: { duelId?: string; verdict?: DuelVerdict }) => void }) {
   const [duels, setDuels] = useState<QueueDuel[]>([]);
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState("");
@@ -98,10 +100,19 @@ export default function Arena({ session, onAuth }: { session: Session | null; on
       {msg ? <Text style={{ color: status.danger, fontSize: 13, textAlign: "center" }}>{msg}</Text> : null}
 
       {!session ? (
-        <TouchableOpacity onPress={onAuth} activeOpacity={0.85}
-          style={{ borderRadius: 12, paddingVertical: 14, alignItems: "center", backgroundColor: duelHues.gold.base }}>
-          <Text style={{ color: "#141210", fontWeight: "800", fontSize: 15 }}>Create a free account to vote</Text>
-        </TouchableOpacity>
+        <>
+          <TouchableOpacity onPress={onAuth} activeOpacity={0.85}
+            style={{ borderRadius: 12, paddingVertical: 14, alignItems: "center", backgroundColor: duelHues.gold.base }}>
+            <Text style={{ color: "#141210", fontWeight: "800", fontSize: 15 }}>Create a free account to vote</Text>
+          </TouchableOpacity>
+          {/* Preview the payoff — the verdict ceremony, no account needed. */}
+          <TouchableOpacity onPress={() => onReveal({ verdict: mockVerdict })} activeOpacity={0.8}
+            style={{ alignItems: "center", paddingVertical: 10 }}>
+            <Text style={{ color: duelHues.gold.hi, fontSize: 13, fontWeight: "700" }}>
+              ✦ See how a verdict is revealed ›
+            </Text>
+          </TouchableOpacity>
+        </>
       ) : null}
     </ScrollView>
   );

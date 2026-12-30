@@ -15,6 +15,8 @@ import Profile from "./screens/Profile";
 import Auth from "./screens/Auth";
 import Onboard from "./screens/Onboard";
 import Eula from "./screens/Eula";
+import Reveal from "./screens/Reveal";
+import type { DuelVerdict } from "./lib/reveal";
 
 const EULA_KEY = "duel_eula_accepted_v1";
 
@@ -43,6 +45,9 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("arena");
   const [authOpen, setAuthOpen] = useState(false);
   const [onboardOpen, setOnboardOpen] = useState(false);
+  // The duel Reveal is a modal (not a tab): opened with a live duelId OR a
+  // preloaded verdict (the signed-out demo preview). See screens/Reveal.
+  const [reveal, setReveal] = useState<{ duelId?: string; verdict?: DuelVerdict } | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
@@ -92,7 +97,7 @@ export default function App() {
       {/* Body */}
       <View style={{ flex: 1 }}>
         {!ready ? null
-          : tab === "arena" ? <Arena session={session} onAuth={() => setAuthOpen(true)} />
+          : tab === "arena" ? <Arena session={session} onAuth={() => setAuthOpen(true)} onReveal={(r) => setReveal(r)} />
           : tab === "myduels" ? <MyDuels session={session} onAuth={() => setAuthOpen(true)} />
           : tab === "team" ? <Team session={session} onAuth={() => setAuthOpen(true)} />
           : tab === "merch" ? <Merch session={session} onAuth={() => setAuthOpen(true)} />
@@ -107,6 +112,11 @@ export default function App() {
       {/* Voter → competitor onboarding (signed-in only) */}
       <Modal visible={onboardOpen && !!session} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOnboardOpen(false)}>
         <Onboard onClose={() => setOnboardOpen(false)} onJoinTeam={() => { setOnboardOpen(false); setTab("team"); }} />
+      </Modal>
+
+      {/* The duel Reveal ceremony (modal; live duelId or a preloaded demo verdict) */}
+      <Modal visible={!!reveal} animationType="fade" presentationStyle="fullScreen" onRequestClose={() => setReveal(null)}>
+        {reveal ? <Reveal duelId={reveal.duelId} verdict={reveal.verdict} onClose={() => setReveal(null)} /> : null}
       </Modal>
 
       {/* Tab bar */}

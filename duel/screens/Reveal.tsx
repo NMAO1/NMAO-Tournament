@@ -24,17 +24,21 @@ import { titleSponsorEvent, type TitleSponsor } from "../lib/titles";
 const CHALLENGER_HUE = duelHues.crimson;
 const OPPONENT_HUE = duelHues.azure;
 
-export default function Reveal({ duelId, onClose }: { duelId: string; onClose: () => void }) {
-  const [verdict, setVerdict] = useState<DuelVerdict | null>(null);
+// `verdict` may be supplied directly (the signed-out demo preview, mockReveal) —
+// then the ceremony renders offline with no RPC. Otherwise `duelId` drives the
+// live duel_reveal fetch.
+export default function Reveal({ duelId, verdict: preloaded, onClose }: { duelId?: string; verdict?: DuelVerdict; onClose: () => void }) {
+  const [verdict, setVerdict] = useState<DuelVerdict | null>(preloaded ?? null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    if (preloaded || !duelId) return; // demo verdict is already in state
     let alive = true;
     duelReveal(duelId)
       .then((v) => { if (alive) (v ? setVerdict(v) : setFailed(true)); })
       .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
-  }, [duelId]);
+  }, [duelId, preloaded]);
 
   if (failed) {
     return (
@@ -66,10 +70,10 @@ export default function Reveal({ duelId, onClose }: { duelId: string; onClose: (
     );
   }
 
-  return <Verdict verdict={verdict} onClose={onClose} />;
+  return <Verdict verdict={verdict} onClose={onClose} demo={!!preloaded} />;
 }
 
-function Verdict({ verdict: v, onClose }: { verdict: DuelVerdict; onClose: () => void }) {
+function Verdict({ verdict: v, onClose, demo }: { verdict: DuelVerdict; onClose: () => void; demo?: boolean }) {
   const draw = v.result === "draw" || v.result === "no_contest";
   const winnerSide: RevealSide | null =
     draw ? null
@@ -82,11 +86,12 @@ function Verdict({ verdict: v, onClose }: { verdict: DuelVerdict; onClose: () =>
   // Suspense beat: hold "the crowd has decided…" before the payoff lands.
   const [revealed, setRevealed] = useState(false);
   // End-card sponsor (reveal_sponsor) — the reveal's bookend placement.
+  // Skipped in the demo preview so the ceremony stays fully offline.
   const [sponsor, setSponsor] = useState<RevealSponsor | null>(null);
-  useEffect(() => { let a = true; revealSponsor().then((s) => { if (a) setSponsor(s); }); return () => { a = false; }; }, []);
+  useEffect(() => { if (demo) return; let a = true; revealSponsor().then((s) => { if (a) setSponsor(s); }).catch(() => {}); return () => { a = false; }; }, [demo]);
   // Title sponsor for this event ("<Event>, presented by ___").
   const [title, setTitle] = useState<TitleSponsor | null>(null);
-  useEffect(() => { let a = true; if (v.type) titleSponsorEvent(v.type).then((t) => { if (a) setTitle(t); }); return () => { a = false; }; }, [v.type]);
+  useEffect(() => { if (demo) return; let a = true; if (v.type) titleSponsorEvent(v.type).then((t) => { if (a) setTitle(t); }).catch(() => {}); return () => { a = false; }; }, [v.type, demo]);
   const pop = useRef(new Animated.Value(0)).current;
   const glow = useRef(new Animated.Value(0)).current;
   useEffect(() => {

@@ -105,6 +105,48 @@ export async function blockDuelistAsVoter(blockedCompetitorId: string): Promise<
   return error ? { ok: false, error: error.message } : { ok: true };
 }
 
+export async function unblockDuelistAsVoter(blockedCompetitorId: string): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await supabase.rpc("unblock_duelist_as_voter", { p_blocked: blockedCompetitorId });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+// ---- the voter's own blocked duelists (my_blocked_duelists) ----
+export type BlockedDuelist = { competitorId: string; name: string; school: string | null };
+export async function myBlockedDuelists(): Promise<BlockedDuelist[]> {
+  const { data, error } = await supabase.rpc("my_blocked_duelists");
+  if (error || !data) return [];
+  return (data as Array<Record<string, unknown>>).map((r) => ({
+    competitorId: String(r.competitor_id),
+    name: r.name ? String(r.name) : "Duelist",
+    school: r.school ? String(r.school) : null,
+  }));
+}
+
+// ---- self-serve voter stats for the Profile (my_duel_voter_stats) ----
+// Works for pure spectators (no competitor record): counted from duel_votes.
+export type VoterStats = {
+  votesCast: number;
+  dayStreak: number;
+  correct: number;
+  qualified: number;
+  accuracy: number | null; // 0–100, or null until a settled duel has been voted on
+  isCompetitor: boolean;
+};
+export async function myDuelVoterStats(): Promise<VoterStats | null> {
+  const { data, error } = await supabase.rpc("my_duel_voter_stats");
+  if (error || !data) return null;
+  const j = data as Record<string, unknown>;
+  const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+  return {
+    votesCast: n(j.votes_cast),
+    dayStreak: n(j.day_streak),
+    correct: n(j.correct),
+    qualified: n(j.qualified),
+    accuracy: j.accuracy === null || j.accuracy === undefined ? null : n(j.accuracy),
+    isCompetitor: !!j.is_competitor,
+  };
+}
+
 // ---- signed playback URLs for a duel's two clips (private entry-videos bucket) ----
 // Mirrors the Compete app: the get-playback-url EF signs the challenger/opponent
 // paths for the ring. Returns nulls for mock/un-uploaded duels (→ placeholder).
