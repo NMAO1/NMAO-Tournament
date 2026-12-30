@@ -11,8 +11,10 @@
     "@nmao/design-tokens": "file:../packages/design-tokens",
     "@supabase/supabase-js": "^2.109.0",
     "expo": "~57.0.15",
+    "expo-image-picker": "~57.0.12",
     "expo-secure-store": "~57.0.1",
     "expo-status-bar": "~57.0.1",
+    "expo-video": "~57.0.2",
     "react": "19.2.3",
     "react-native": "^0.86.3",
     "react-native-url-polyfill": "^4.0.0"

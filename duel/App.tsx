@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, SafeAreaView, Modal } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import * as SecureStore from "expo-secure-store";
 import type { Session } from "@supabase/supabase-js";
 import { neutrals, duelHues } from "@nmao/design-tokens";
 import { supabase } from "./lib/supabase";
@@ -11,6 +12,9 @@ import Merch from "./screens/Merch";
 import Profile from "./screens/Profile";
 import Auth from "./screens/Auth";
 import Onboard from "./screens/Onboard";
+import Eula from "./screens/Eula";
+
+const EULA_KEY = "duel_eula_accepted_v1";
 
 // ---------------------------------------------------------------------------
 // NMAO Duel — standalone client SKELETON (BLUEPRINT Track D).
@@ -32,6 +36,7 @@ const TABS: { key: Tab; label: string; title: string; icon: string; hue: string 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  const [eulaAccepted, setEulaAccepted] = useState<boolean | null>(null); // null = loading
   const [tab, setTab] = useState<Tab>("arena");
   const [authOpen, setAuthOpen] = useState(false);
   const [onboardOpen, setOnboardOpen] = useState(false);
@@ -42,10 +47,31 @@ export default function App() {
       setSession(s);
       if (s) setAuthOpen(false); // a fresh session closes the auth sheet
     });
+    SecureStore.getItemAsync(EULA_KEY)
+      .then((v) => setEulaAccepted(v === "1"))
+      .catch(() => setEulaAccepted(false));
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  async function acceptEula() {
+    try { await SecureStore.setItemAsync(EULA_KEY, "1"); } catch { /* non-fatal */ }
+    setEulaAccepted(true);
+  }
+
   const active = TABS.find((t) => t.key === tab)!;
+
+  // Hold until boot state + EULA status are known, then gate first run on the rules.
+  if (!ready || eulaAccepted === null) {
+    return <View style={{ flex: 1, backgroundColor: neutrals.bg }} />;
+  }
+  if (!eulaAccepted) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: neutrals.bg }}>
+        <StatusBar style="light" />
+        <Eula onAccept={acceptEula} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: neutrals.bg }}>

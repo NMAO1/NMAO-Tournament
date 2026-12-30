@@ -1,52 +1,144 @@
-import { useEffect, useState } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Modal, ActivityIndicator } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { View, Text, ScrollView, TouchableOpacity, Modal, ActivityIndicator, Alert } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import type { Session } from "@supabase/supabase-js";
 import { neutrals, duelHues, status as statusColors } from "@nmao/design-tokens";
-import { myDuelResults, currentDuelPassword, type DuelResult } from "../lib/duel";
+import {
+  myDuelResults, currentDuelPassword, duelEvents, requestDuel, respondToDuel,
+  submitDuelVideo, myActiveDuels, type DuelResult, type DuelEvent, type ActiveDuel,
+} from "../lib/duel";
+import { uploadDuelVideo } from "../lib/upload";
+import { duelGateState } from "../lib/gates";
 import { myCompetitors } from "../lib/teams";
 import Reveal from "./Reveal";
 
-// My Duels: enter a duel (→ request_duel, consent-gated), see active/pending, and
-// settled results (my_duel_results). Tapping a settled result opens the Reveal
-// ceremony. Create + consent gating land in the team-join slice; results + reveal
-// are wired here. Needs a competitor identity (signed-in competitor).
+const EXPORT_PRESET = ImagePicker.VideoExportPreset.H264_1920x1080;
+
+// My Duels: enter a duel (→ request_duel, consent-gated for minors), respond to
+// pending challenges, upload your weekly video (say the password), and open the
+// Reveal on a settled result. Needs a signed-in competitor identity.
 export default function MyDuels({ session, onAuth }: { session: Session | null; onAuth: () => void }) {
+  const [competitorId, setCompetitorId] = useState<string | null>(null);
+  const [canDuel, setCanDuel] = useState(false);
+  const [active, setActive] = useState<ActiveDuel[]>([]);
   const [results, setResults] = useState<DuelResult[] | null>(null);
+  const [events, setEvents] = useState<DuelEvent[]>([]);
   const [loading, setLoading] = useState(false);
-  const [reveal, setReveal] = useState<string | null>(null); // active reveal duel_id
-  const [pw, setPw] = useState<string | null>(null);         // this week's say-on-camera password
+  const [busy, setBusy] = useState<string | null>(null); // duel id currently uploading
+  const [reveal, setReveal] = useState<string | null>(null);
+  const [pw, setPw] = useState<string | null>(null);
+
+  const refresh = useCallback(async (cid: string) => {
+    const [a, r] = await Promise.all([myActiveDuels(cid), myDuelResults(cid)]);
+    setActive(a);
+    setResults(r);
+  }, []);
 
   useEffect(() => {
-    if (!session) { setPw(null); return; }
     let alive = true;
-    currentDuelPassword().then((p) => { if (alive) setPw(p); });
-    return () => { alive = false; };
-  }, [session]);
-
-  useEffect(() => {
-    let alive = true;
-    if (!session) { setResults(null); return; }
+    if (!session) { setResults(null); setActive([]); setCompetitorId(null); setCanDuel(false); setPw(null); return; }
     setLoading(true);
     (async () => {
-      const comps = await myCompetitors();
+      const [comps, ev, p] = await Promise.all([myCompetitors(), duelEvents(), currentDuelPassword()]);
       if (!alive) return;
+      setEvents(ev);
+      setPw(p);
       if (!comps.length) { setResults([]); setLoading(false); return; }
-      const r = await myDuelResults(comps[0].id);
+      const cid = comps[0].id;
+      setCompetitorId(cid);
+      const gate = await duelGateState(cid);
       if (!alive) return;
-      setResults(r);
-      setLoading(false);
+      setCanDuel(gate.dueling);
+      await refresh(cid);
+      if (alive) setLoading(false);
     })();
     return () => { alive = false; };
-  }, [session]);
+  }, [session, refresh]);
+
+  function enterDuel() {
+    if (!competitorId) { onAuth(); return; }
+    if (!canDuel) {
+      Alert.alert(
+        "Consent needed to duel",
+        "Dueling has to be approved before you can enter. If you're under 18, a parent or guardian must give consent first. You can still watch and vote in the Arena.",
+      );
+      return;
+    }
+    if (!events.length) { Alert.alert("No events", "Duel events aren't available right now — try again soon."); return; }
+    Alert.alert("Choose your event", "You'll be matched with a waiting opponent, or queued until one joins.", [
+      ...events.map((e) => ({
+        text: e.name,
+        onPress: async () => {
+          const res = await requestDuel(competitorId, e.code);
+          if (!res.ok) { Alert.alert("Couldn't enter", res.error || "Try again."); return; }
+          Alert.alert(res.queued ? "You're in the queue" : "Matched!", res.queued
+            ? "We'll match you when an opponent joins. Check back here."
+            : "You've been matched — upload your video below when you're ready.");
+          await refresh(competitorId);
+        },
+      })),
+      { text: "Cancel", style: "cancel" as const },
+    ]);
+  }
+
+  function respond(duelId: string, accept: boolean) {
+    if (!competitorId) return;
+    Alert.alert(accept ? "Accept this duel?" : "Decline this duel?", undefined, [
+      { text: "Cancel", style: "cancel" as const },
+      {
+        text: accept ? "Accept" : "Decline",
+        style: accept ? "default" : "destructive",
+        onPress: async () => {
+          const res = await respondToDuel(duelId, accept);
+          if (!res.ok) Alert.alert("Couldn't respond", res.error || "Try again.");
+          await refresh(competitorId);
+        },
+      },
+    ]);
+  }
+
+  async function uploadFor(duel: ActiveDuel) {
+    if (!competitorId) return;
+    const go = await new Promise<boolean>((resolve) => {
+      Alert.alert(
+        "Film your duel video",
+        `Say this week's password out loud on camera${pw ? ` — "${pw}"` : ""}, then your form. One unedited take. A wrong or missing password can be reported and disqualified.`,
+        [
+          { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+          { text: "Choose video", onPress: () => resolve(true) },
+        ],
+      );
+    });
+    if (!go) return;
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) { Alert.alert("Permission needed", "Allow video library access to upload your duel."); return; }
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["videos"], videoExportPreset: EXPORT_PRESET, videoMaxDuration: 150, quality: 1 });
+    if (res.canceled || !res.assets?.length) return;
+    const a = res.assets[0];
+    setBusy(duel.id);
+    try {
+      const path = await uploadDuelVideo(competitorId, duel.id, { uri: a.uri, mimeType: a.mimeType, fileName: a.fileName });
+      const sub = await submitDuelVideo(duel.id, competitorId, path);
+      if (!sub.ok) throw new Error(sub.error || "submit failed");
+      Alert.alert("Video submitted", "Your duel video is in. You'll be notified when voting opens.");
+      await refresh(competitorId);
+    } catch (e) {
+      Alert.alert("Upload failed", (e as Error).message || "Please try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   return (
     <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
-      <TouchableOpacity style={{ backgroundColor: duelHues.crimson.base, borderRadius: 12, padding: 16, alignItems: "center" }}>
+      <TouchableOpacity onPress={enterDuel} style={{ backgroundColor: duelHues.crimson.base, borderRadius: 12, padding: 16, alignItems: "center" }}>
         <Text style={{ color: "#fff", fontWeight: "900", fontSize: 15 }}>⚔️  Enter a duel</Text>
       </TouchableOpacity>
-      <Text style={{ color: neutrals.muted2, fontSize: 11, fontStyle: "italic", textAlign: "center" }}>
-        Skeleton — will open the event picker and call request_duel (consent-gated for minors).
-      </Text>
+      {session && !canDuel ? (
+        <Text style={{ color: neutrals.muted2, fontSize: 11, textAlign: "center" }}>
+          Dueling needs consent first (a parent/guardian for minors). You can watch & vote now.
+        </Text>
+      ) : null}
 
       {pw ? (
         <View style={{ backgroundColor: neutrals.surface, borderRadius: 12, borderWidth: 1, borderColor: duelHues.gold.base, padding: 14 }}>
@@ -61,17 +153,48 @@ export default function MyDuels({ session, onAuth }: { session: Session | null; 
       ) : null}
 
       <Text style={{ color: neutrals.text, fontWeight: "800", fontSize: 14, marginTop: 8 }}>Active</Text>
-      <View style={{ backgroundColor: neutrals.surface, borderRadius: 12, borderWidth: 1, borderColor: neutrals.border, padding: 16 }}>
-        <Text style={{ color: neutrals.muted2, fontSize: 12 }}>No active duels yet.</Text>
-      </View>
+      {loading ? (
+        <View style={{ padding: 16, alignItems: "center" }}><ActivityIndicator color={duelHues.gold.base} /></View>
+      ) : active.length ? (
+        <View style={{ gap: 8 }}>
+          {active.map((d) => (
+            <View key={d.id} style={{ backgroundColor: neutrals.surface, borderRadius: 12, borderWidth: 1, borderColor: neutrals.border, padding: 14, gap: 10 }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <Text style={{ color: neutrals.text, fontWeight: "800", fontSize: 13 }}>{d.event?.toUpperCase() || "DUEL"}</Text>
+                <Text style={{ color: neutrals.muted2, fontSize: 11 }}>{d.status.replace("_", " ")}</Text>
+              </View>
+              {d.status === "pending" ? (
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  <ActBtn label="Accept" onPress={() => respond(d.id, true)} />
+                  <ActBtn label="Decline" danger onPress={() => respond(d.id, false)} />
+                </View>
+              ) : d.myVideoIn ? (
+                <Text style={{ color: statusColors.success, fontSize: 12, fontWeight: "700" }}>✓ Video submitted — waiting on the ring.</Text>
+              ) : d.status === "accepted" ? (
+                busy === d.id ? (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    <ActivityIndicator color={duelHues.gold.base} /><Text style={{ color: neutrals.muted, fontSize: 12 }}>Uploading…</Text>
+                  </View>
+                ) : (
+                  <ActBtn label="⬆  Upload your video" onPress={() => uploadFor(d)} />
+                )
+              ) : (
+                <Text style={{ color: neutrals.muted2, fontSize: 12 }}>In progress…</Text>
+              )}
+            </View>
+          ))}
+        </View>
+      ) : (
+        <View style={{ backgroundColor: neutrals.surface, borderRadius: 12, borderWidth: 1, borderColor: neutrals.border, padding: 16 }}>
+          <Text style={{ color: neutrals.muted2, fontSize: 12 }}>No active duels yet.</Text>
+        </View>
+      )}
 
       <Text style={{ color: neutrals.text, fontWeight: "800", fontSize: 14, marginTop: 8 }}>Results</Text>
       {!session ? (
         <View style={{ backgroundColor: neutrals.surface, borderRadius: 12, borderWidth: 1, borderColor: neutrals.border, padding: 16 }}>
           <Text style={{ color: neutrals.muted2, fontSize: 12 }}>Your settled duels will appear here.</Text>
         </View>
-      ) : loading ? (
-        <View style={{ padding: 16, alignItems: "center" }}><ActivityIndicator color={duelHues.gold.base} /></View>
       ) : results && results.length ? (
         <View style={{ gap: 8 }}>
           {results.map((r) => (
@@ -97,11 +220,18 @@ export default function MyDuels({ session, onAuth }: { session: Session | null; 
         </TouchableOpacity>
       ) : null}
 
-      {/* Duel reveal ceremony — opened from a settled result */}
       <Modal visible={!!reveal} animationType="slide" onRequestClose={() => setReveal(null)}>
         {reveal ? <Reveal duelId={reveal} onClose={() => setReveal(null)} /> : null}
       </Modal>
     </ScrollView>
+  );
+}
+
+function ActBtn({ label, onPress, danger }: { label: string; onPress: () => void; danger?: boolean }) {
+  return (
+    <TouchableOpacity onPress={onPress} style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: danger ? statusColors.danger : duelHues.gold.base, backgroundColor: (danger ? statusColors.danger : duelHues.gold.base) + "14" }}>
+      <Text style={{ color: danger ? statusColors.danger : duelHues.gold.hi, fontWeight: "800", fontSize: 13 }}>{label}</Text>
+    </TouchableOpacity>
   );
 }
 

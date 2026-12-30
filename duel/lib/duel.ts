@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./env";
 import type { SponsorFrame } from "./frames";
 
 // Thin wrappers over the SAME dueling RPCs the Compete app uses (the engine is
@@ -89,4 +90,58 @@ export async function reportDuelAsVoter(
     p_duel_id: duelId, p_target: target, p_reason: reason,
   });
   return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+// ---- signed playback URLs for a duel's two clips (private entry-videos bucket) ----
+// Mirrors the Compete app: the get-playback-url EF signs the challenger/opponent
+// paths for the ring. Returns nulls for mock/un-uploaded duels (→ placeholder).
+export async function playbackUrls(duelId: string): Promise<{ challenger: string | null; opponent: string | null }> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/get-playback-url`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${session?.access_token ?? SUPABASE_ANON_KEY}`,
+      },
+      body: JSON.stringify({ duel_id: duelId }),
+    });
+    const j = await res.json();
+    return { challenger: j?.challenger?.signedUrl ?? null, opponent: j?.opponent?.signedUrl ?? null };
+  } catch {
+    return { challenger: null, opponent: null };
+  }
+}
+
+// ---- duel creation + response + video submit (the duelist flow) ----
+export type DuelEvent = { code: string; name: string };
+export async function duelEvents(): Promise<DuelEvent[]> {
+  const { data, error } = await supabase.rpc("duel_events");
+  if (error || !data) return [];
+  return (data as { code: string; name: string }[]).map((e) => ({ code: e.code, name: e.name }));
+}
+
+export async function respondToDuel(duelId: string, accept: boolean): Promise<{ ok: boolean; result?: string; error?: string }> {
+  const { data, error } = await supabase.rpc("respond_to_duel", { p_duel_id: duelId, p_accept: accept });
+  return error ? { ok: false, error: error.message } : { ok: true, result: data as string };
+}
+
+export async function submitDuelVideo(duelId: string, competitorId: string, videoPath: string): Promise<{ ok: boolean; result?: string; error?: string }> {
+  const { data, error } = await supabase.rpc("submit_duel_video", { p_duel_id: duelId, p_competitor_id: competitorId, p_video_url: videoPath });
+  return error ? { ok: false, error: error.message } : { ok: true, result: data as string };
+}
+
+// My active/pending duels (opponent masked until the reveal). Mirrors Compete.
+export type ActiveDuel = {
+  id: string; event: string; status: string; role: Choice;
+  opponentName: string; myVideoIn: boolean; deadline: string | null;
+};
+export async function myActiveDuels(competitorId: string): Promise<ActiveDuel[]> {
+  const { data, error } = await supabase.rpc("my_active_duels", { p_competitor_id: competitorId });
+  if (error || !data) return [];
+  return (data as Record<string, unknown>[]).map((d) => ({
+    id: d.duel_id as string, event: d.event as string, status: d.status as string, role: d.role as Choice,
+    opponentName: (d.opp_name as string) ?? "Opponent", myVideoIn: !!d.my_video_in, deadline: (d.deadline as string) ?? null,
+  }));
 }

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, Animated, Easing, Image, Alert } from "react-native";
+import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video";
 import { neutrals, duelHues, status } from "@nmao/design-tokens";
-import { reportDuelAsVoter, type QueueDuel, type Choice, type ReportReason } from "../lib/duel";
+import { reportDuelAsVoter, playbackUrls, type QueueDuel, type Choice, type ReportReason } from "../lib/duel";
 import type { SponsorFrame } from "../lib/frames";
 
 // =====================================================================
@@ -51,7 +52,32 @@ export default function VoteCard({
   const progress = useRef(new Animated.Value(0)).current;   // 0→1 gate fill (ruby → gold)
   const confirmFade = useRef(new Animated.Value(0)).current; // confirmation beat opacity
 
+  // Real clip playback (expo-video). Muted, looping; sources swapped per duel from
+  // signed URLs. Null source → ClipPane shows the placeholder (mock/teaser feed).
+  const chPlayer = useVideoPlayer(null, (p) => { p.loop = true; p.muted = true; });
+  const opPlayer = useVideoPlayer(null, (p) => { p.loop = true; p.muted = true; });
+  const [hasVideo, setHasVideo] = useState({ challenger: false, opponent: false });
+
   const duel = duels[index];
+
+  // Fetch signed clip URLs for the current real duel and load the players.
+  useEffect(() => {
+    let alive = true;
+    setHasVideo({ challenger: false, opponent: false });
+    const id = duel?.duel_id;
+    if (!id || id.startsWith("mock-")) return;
+    (async () => {
+      const u = await playbackUrls(id);
+      if (!alive) return;
+      try {
+        if (u.challenger) { chPlayer.replace(u.challenger); chPlayer.play(); }
+        if (u.opponent) { opPlayer.replace(u.opponent); opPlayer.play(); }
+      } catch { /* leave as placeholder */ }
+      setHasVideo({ challenger: !!u.challenger, opponent: !!u.opponent });
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [duel?.duel_id]);
 
   // Reset + run the watch-to-vote gate whenever the current duel changes.
   useEffect(() => {
@@ -193,6 +219,8 @@ export default function VoteCard({
           highlighted={picked === "challenger"}
           dimmed={phase === "voted" && picked !== "challenger"}
           sponsorFrame={duel.challengerFrame}
+          player={chPlayer}
+          hasVideo={hasVideo.challenger}
         />
         <ClipPane
           name={duel.opponent_name}
@@ -202,6 +230,8 @@ export default function VoteCard({
           highlighted={picked === "opponent"}
           dimmed={phase === "voted" && picked !== "opponent"}
           sponsorFrame={duel.opponentFrame}
+          player={opPlayer}
+          hasVideo={hasVideo.opponent}
         />
       </View>
 
@@ -290,6 +320,8 @@ function ClipPane({
   highlighted,
   dimmed,
   sponsorFrame,
+  player,
+  hasVideo,
 }: {
   name: string;
   school: string;
@@ -298,6 +330,8 @@ function ClipPane({
   highlighted: boolean;
   dimmed: boolean;
   sponsorFrame?: SponsorFrame | null;
+  player?: VideoPlayer;
+  hasVideo?: boolean;
 }) {
   // An equipped sponsor frame rings the clip in the sponsor's accent color and
   // adds a "presented by" band. The vote-pick gold highlight always wins.
@@ -315,16 +349,15 @@ function ClipPane({
         overflow: "hidden",
       }}
     >
-      <View
-        style={{
-          height: 128,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: neutrals.surface2,
-        }}
-      >
-        <Text style={{ color: hue.hi, fontSize: 10, fontWeight: "800", letterSpacing: 1 }}>{side}</Text>
-        <Text style={{ color: neutrals.muted2, fontSize: 10, marginTop: 4 }}>clip preview</Text>
+      <View style={{ height: 128, alignItems: "center", justifyContent: "center", backgroundColor: neutrals.surface2 }}>
+        {hasVideo && player ? (
+          <VideoView player={player} style={{ width: "100%", height: "100%" }} contentFit="cover" nativeControls={false} />
+        ) : (
+          <>
+            <Text style={{ color: hue.hi, fontSize: 10, fontWeight: "800", letterSpacing: 1 }}>{side}</Text>
+            <Text style={{ color: neutrals.muted2, fontSize: 10, marginTop: 4 }}>clip preview</Text>
+          </>
+        )}
       </View>
       <View style={{ padding: 10, gap: 2 }}>
         <Text style={{ color: neutrals.text, fontWeight: "800", fontSize: 14 }} numberOfLines={1}>

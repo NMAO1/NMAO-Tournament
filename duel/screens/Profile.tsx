@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { View, Text, ScrollView, TouchableOpacity } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, Alert } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import { neutrals, duelHues } from "@nmao/design-tokens";
+import { supabase } from "../lib/supabase";
 import { signOutUser } from "../lib/auth";
 import { myCompetitors, type MyCompetitor } from "../lib/teams";
 import SponsorFramePicker from "../components/SponsorFramePicker";
@@ -17,6 +18,43 @@ import ChallengeList from "../components/ChallengeList";
 export default function Profile({ session, onAuth, onBecome }: { session: Session | null; onAuth: () => void; onBecome: () => void }) {
   const [comp, setComp] = useState<MyCompetitor | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  function confirmDelete() {
+    Alert.alert(
+      "Delete your account?",
+      "This permanently deletes your Dueliverse account and removes your personal data and videos. This can't be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Continue", style: "destructive", onPress: confirmDeleteFinal },
+      ],
+    );
+  }
+  function confirmDeleteFinal() {
+    Alert.alert(
+      "Are you sure?",
+      "Last chance — your account and data will be permanently removed.",
+      [
+        { text: "Keep my account", style: "cancel" },
+        {
+          text: "Permanently delete",
+          style: "destructive",
+          onPress: async () => {
+            setDeleting(true);
+            const { data, error } = await supabase.functions.invoke("delete-account", { body: {} });
+            setDeleting(false);
+            const failed = !!error || (data && (data as { ok?: boolean }).ok === false);
+            if (failed) {
+              Alert.alert("Couldn't delete", error?.message || (data as { error?: string })?.error || "Please contact support@nmao.us.");
+              return;
+            }
+            await signOutUser();
+            Alert.alert("Account deleted", "Your account and data have been removed.");
+          },
+        },
+      ],
+    );
+  }
 
   useEffect(() => {
     let alive = true;
@@ -87,6 +125,11 @@ export default function Profile({ session, onAuth, onBecome }: { session: Sessio
           <Text style={{ color: neutrals.muted2, fontSize: 12, textAlign: "center" }}>Signed in as {session.user.email ?? "you"}</Text>
           <TouchableOpacity onPress={() => signOutUser()} style={{ padding: 12, alignItems: "center" }}>
             <Text style={{ color: duelHues.crimson.hi, fontWeight: "700", fontSize: 13 }}>Sign out</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={confirmDelete} disabled={deleting} style={{ padding: 10, alignItems: "center" }}>
+            <Text style={{ color: neutrals.muted2, fontSize: 12, textDecorationLine: "underline" }}>
+              {deleting ? "Deleting…" : "Delete my account"}
+            </Text>
           </TouchableOpacity>
         </View>
       ) : (

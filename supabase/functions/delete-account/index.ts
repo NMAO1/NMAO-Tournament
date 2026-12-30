@@ -146,6 +146,14 @@ Deno.serve(async (req) => {
       if (gErr) return json({ ok: false, error: "Could not remove guardian data: " + gErr.message }, 500);
     }
 
+    // 5b. Dueliverse spectators carry a VOTER identity (no competitor needed).
+    //     Anonymize it so historical vote tallies + voter_stats stay intact while
+    //     the person is de-identified and detached from the (about-to-be-deleted)
+    //     login. Votes stay via on-delete behavior of the row we keep.
+    try {
+      await svc.from("voters").update({ display_handle: null, auth_user_id: null }).eq("auth_user_id", uid);
+    } catch (_) { /* voters table optional in some deploys */ }
+
     // 6. delete the auth login — the account is now gone.
     const { error: delErr } = await svc.auth.admin.deleteUser(uid);
     if (delErr) return json({ ok: false, error: "Could not delete the login: " + delErr.message }, 500);
