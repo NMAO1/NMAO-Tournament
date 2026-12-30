@@ -113,8 +113,22 @@ Deno.serve(async (req) => {
       const authClient = createClient(URL_, ANON, { global: { headers: { Authorization: "Bearer " + bearer } }, auth: { persistSession: false } });
       const { data: u } = await authClient.auth.getUser();
       if (!u?.user?.id) return json({ ok: false, error: "Sign in required." }, 401);
-      // TODO(authz): confirm u.user.id owns/links competitorId (nmao.competitor_ids()
-      // equivalent for the Duel client). Until wired, fall through as 'child'.
+      const uid = u.user.id;
+      // Authorize: the competitor must BELONG to the caller (self-serve child) or be
+      // linked to them as a guardian. Without this, a signed-in user could trigger a
+      // consent email that leaks another child's masked name/school to an address
+      // they control. Fails closed.
+      const { data: owned } = await svc.from("competitors").select("auth_user_id").eq("id", competitorId).maybeSingle();
+      let allowed = !!owned && (owned as any).auth_user_id === uid;
+      if (!allowed) {
+        const { data: g } = await svc.from("guardians").select("id").eq("auth_user_id", uid).maybeSingle();
+        if (g) {
+          const { data: gc } = await svc.from("guardian_competitors")
+            .select("competitor_id").eq("guardian_id", (g as any).id).eq("competitor_id", competitorId).maybeSingle();
+          allowed = !!gc;
+        }
+      }
+      if (!allowed) return json({ ok: false, error: "Not allowed." }, 403);
       initiatedBy = "child";
     } else {
       return json({ ok: false, error: "Sign in required." }, 401);

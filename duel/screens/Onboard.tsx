@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, ScrollView, SafeAreaView } from "react-native";
 import { neutrals, duelHues, status as statusColors } from "@nmao/design-tokens";
-import { becomeCompetitor, type BecomeResult } from "../lib/onboard";
+import { becomeCompetitor, requestGuardianConsent, type BecomeResult } from "../lib/onboard";
 
 // Voter → competitor onboarding. A signed-in voter fills in their name, DOB,
 // rank and discipline to become a competitor (public.become_competitor). On
@@ -83,13 +83,7 @@ export default function Onboard({
 
 function ResultCard({ result, onJoinTeam, onClose }: { result: BecomeResult; onJoinTeam: () => void; onClose: () => void }) {
   if (result.isMinor) {
-    return (
-      <View style={{ gap: 14 }}>
-        <Banner hue={duelHues.azure.hi} title="Profile created 🛡️"
-          body="One more step before you can duel: a parent or guardian needs to give the OK. We'll add that step soon — until then you can watch and vote in the Arena." />
-        <Primary label="Back to the Arena" onPress={onClose} />
-      </View>
-    );
+    return <GuardianConsentCard competitorId={result.competitorId} onClose={onClose} />;
   }
   if (!result.hasSchool) {
     return (
@@ -108,6 +102,59 @@ function ResultCard({ result, onJoinTeam, onClose }: { result: BecomeResult; onJ
       <Banner hue={duelHues.gold.hi} title="You're ready to duel 🥋"
         body="Your competitor profile is set up and your team is attached. Head to the Arena to request your first duel." />
       <Primary label="Done" onPress={onClose} />
+    </View>
+  );
+}
+
+// Minor path: collect a parent/guardian email and send the consent link, then
+// show a "waiting on your parent" state. The child can watch + vote meanwhile;
+// dueling unlocks once the guardian approves (consent flow releases it).
+function GuardianConsentCard({ competitorId, onClose }: { competitorId: string; onClose: () => void }) {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [err, setErr] = useState("");
+
+  async function send() {
+    setErr(""); setBusy(true);
+    const r = await requestGuardianConsent(competitorId, email);
+    setBusy(false);
+    if (!r.ok) return setErr(r.error || "Couldn't send — try again.");
+    setSentTo(email.trim());
+  }
+
+  if (sentTo) {
+    return (
+      <View style={{ gap: 14 }}>
+        <Banner hue={duelHues.azure.hi} title="Request sent ✉️"
+          body={`We emailed a secure approval link to ${sentTo}. Ask your parent or guardian to open it and approve — the moment they do, your duels unlock. You can watch and vote in the Arena right now.`} />
+        <TouchableOpacity onPress={send} disabled={busy} activeOpacity={0.8} style={{ alignItems: "center", paddingVertical: 8 }}>
+          <Text style={{ color: neutrals.muted, fontSize: 13 }}>{busy ? "Resending…" : "Resend the link"}</Text>
+        </TouchableOpacity>
+        <Primary label="Back to the Arena" onPress={onClose} />
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ gap: 14 }}>
+      <Banner hue={duelHues.azure.hi} title="Profile created 🛡️"
+        body="One step before you can duel: a parent or guardian needs to approve. Enter their email and we'll send them a quick, secure link. Until then, you can watch and vote in the Arena." />
+      <View style={{ gap: 5 }}>
+        <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
+          placeholderTextColor={neutrals.muted2} placeholder="Parent/guardian email" style={input} />
+        <Text style={{ color: neutrals.muted2, fontSize: 11, paddingHorizontal: 2 }}>
+          We only email the link to your guardian. Nothing about you is shown publicly until they approve.
+        </Text>
+      </View>
+      <TouchableOpacity onPress={send} disabled={busy} activeOpacity={0.85}
+        style={{ borderRadius: 12, paddingVertical: 15, alignItems: "center", backgroundColor: duelHues.gold.base, opacity: busy ? 0.6 : 1 }}>
+        {busy ? <ActivityIndicator color="#141210" /> : <Text style={{ color: "#141210", fontWeight: "800", fontSize: 15 }}>Send approval request</Text>}
+      </TouchableOpacity>
+      {err ? <Text style={{ color: statusColors.danger, fontSize: 13, textAlign: "center" }}>{err}</Text> : null}
+      <TouchableOpacity onPress={onClose} style={{ alignItems: "center", paddingVertical: 4 }}>
+        <Text style={{ color: neutrals.muted, fontSize: 13 }}>I'll do this later</Text>
+      </TouchableOpacity>
     </View>
   );
 }

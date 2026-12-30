@@ -111,8 +111,11 @@ Deno.serve(async (req) => {
     const setupIntentId = String(body.setup_intent_id || "").trim();
     const grant = body.grant || {};
     if (!token) return json({ ok: false, error: "This link is invalid." }, 400);
-    if (method !== "esign_release" && method !== "card_auth_zero") {
-      return json({ ok: false, error: "Choose how to verify." }, 400);
+    // Counsel approved E-SIGN as the VPC method for this free product (2026-12-30).
+    // The card_auth_zero branch remains in code but is NOT an accepted method unless
+    // counsel later approves it — reject anything but e-sign.
+    if (method !== "esign_release") {
+      return json({ ok: false, error: "Unsupported verification method." }, 400);
     }
 
     // ---- revalidate the token (must still be pending + unexpired) ----
@@ -130,9 +133,9 @@ Deno.serve(async (req) => {
     // ---- verify the chosen VPC method ----
     let reference = r.id as string;
     if (method === "esign_release") {
-      // STUB (COUNSEL): confirm typed e-signature satisfies VPC for public
-      // disclosure in target states. MVP recording = legal_name + ip + ts +
-      // agreement_version (see social_promotion_accept for the shipped pattern).
+      // Counsel-approved VPC (2026-12-30): typed e-signature + recorded identity.
+      // The defensible artifact = legal_name + ip + ts + agreement_version + token
+      // reference (mirrors the shipped social_promotion_accept pattern), written below.
       if (!legalName) return json({ ok: false, error: "Please type your full legal name to sign." }, 400);
       reference = `esign:${r.id}`;
     } else {

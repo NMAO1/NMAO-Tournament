@@ -56,6 +56,14 @@ export function middleware(req: NextRequest) {
       url.pathname = "/compete.html";
       return NextResponse.rewrite(url);
     }
+  } else if (host.startsWith("consent.")) {
+    // Guardian consent page (Duel Path B). Everything maps under /consent, so
+    // consent.nmao.us/c?token=… -> /consent/c?token=…
+    if (!pathname.startsWith("/consent")) {
+      const url = req.nextUrl.clone();
+      url.pathname = `/consent${pathname === "/" ? "" : pathname}`;
+      return NextResponse.rewrite(url);
+    }
   }
   return NextResponse.next();
 }

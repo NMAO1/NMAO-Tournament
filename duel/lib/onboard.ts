@@ -60,6 +60,22 @@ export async function becomeCompetitor(
   };
 }
 
+// Child-initiated "ask my parent": send the guardian a consent link. Requests
+// data+dueling+public (the page shows public as an off-by-default toggle). The EF
+// requires the caller's session (functions.invoke attaches it) and returns a
+// generic ok (never reveals whether a child/guardian exists).
+export async function requestGuardianConsent(
+  competitorId: string, guardianEmail: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const email = guardianEmail.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Enter a valid parent/guardian email." };
+  const { error } = await supabase.functions.invoke("send-consent-link", {
+    body: { competitor_id: competitorId, guardian_email: email, gates: ["data", "dueling", "public"] },
+  });
+  if (error) return { ok: false, error: "Couldn't send the request right now — please try again." };
+  return { ok: true };
+}
+
 function friendly(m: string): string {
   if (/future/i.test(m)) return "That date of birth is in the future — check it.";
   if (/valid date of birth/i.test(m)) return "Please enter a valid date of birth.";
