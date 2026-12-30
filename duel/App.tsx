@@ -7,6 +7,7 @@ import type { Session } from "@supabase/supabase-js";
 import { neutrals, duelHues, type DuelHue } from "@nmao/design-tokens";
 import { supabase } from "./lib/supabase";
 import { MetalSeam, displayFont, glowStyle } from "./lib/ui";
+import { initSound } from "./lib/sound";
 import Arena from "./screens/Arena";
 import MyDuels from "./screens/MyDuels";
 import Team from "./screens/Team";
@@ -56,6 +57,7 @@ export default function App() {
   const [verdictsTick, setVerdictsTick] = useState(0);
 
   useEffect(() => {
+    initSound(); // preload UI cues + honor the saved mute (best-effort)
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
       setSession(s);

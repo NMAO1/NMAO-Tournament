@@ -6,6 +6,7 @@ import * as Haptics from "expo-haptics";
 import { neutrals, duelHues, status, type DuelHue } from "@nmao/design-tokens";
 import { reportDuelAsVoter, blockDuelistAsVoter, playbackUrls, type QueueDuel, type Choice, type ReportReason } from "../lib/duel";
 import { Metal, MetalSeam, displayFont, glowStyle, AnimatedCount, Countdown } from "../lib/ui";
+import { playSfx } from "../lib/sound";
 import type { SponsorFrame } from "../lib/frames";
 
 // =====================================================================
@@ -105,6 +106,7 @@ export default function VoteCard({
         setElapsed(watchSeconds);
         setPhase("ready");
         buzz(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)); // VOTE UNLOCKED
+        playSfx("unlock");
         clearInterval(id);
       } else {
         setElapsed(secs);
@@ -120,6 +122,7 @@ export default function VoteCard({
     setPicked(choice);
     setPhase("voted");
     buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy));
+    playSfx("vote");
     onVote(duel.duel_id, choice, Math.max(watchSeconds, Math.round(elapsed)));
 
     Animated.timing(confirmFade, {

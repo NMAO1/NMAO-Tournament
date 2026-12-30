@@ -4,6 +4,7 @@ import { Image, Linking, Share } from "react-native";
 import * as Haptics from "expo-haptics";
 import { neutrals, duelHues, status } from "@nmao/design-tokens";
 import { Metal, Spectrum, displayFont, glowStyle, AnimatedCount } from "../lib/ui";
+import { playSfx } from "../lib/sound";
 import { duelReveal, type DuelVerdict, type RevealSide } from "../lib/reveal";
 import { revealSponsor, type RevealSponsor } from "../lib/sponsor";
 import { titleSponsorEvent, type TitleSponsor } from "../lib/titles";
@@ -101,6 +102,7 @@ function Verdict({ verdict: v, onClose, demo, youCalledIt }: { verdict: DuelVerd
     const t = setTimeout(() => {
       setRevealed(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); // the crown drops
+      if (winnerSide) playSfx("win");
       Animated.spring(pop, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
     }, 850);
     return () => clearTimeout(t);

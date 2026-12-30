@@ -40,7 +40,8 @@
           "microphonePermission": false
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-audio"
     ],
     "owner": "nmao3",
     "extra": {

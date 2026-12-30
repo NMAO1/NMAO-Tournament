@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Linking } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Linking, Switch } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import { neutrals, duelHues, status, type DuelHue } from "@nmao/design-tokens";
 import { supabase } from "../lib/supabase";
@@ -10,6 +10,7 @@ import {
   myBlockedDuelists, unblockDuelistAsVoter, type BlockedDuelist,
 } from "../lib/duel";
 import { Metal, MetalSeam, displayFont, glowStyle } from "../lib/ui";
+import { initSound, isSfxMuted, setSfxMuted, playSfx } from "../lib/sound";
 import SponsorFramePicker from "../components/SponsorFramePicker";
 import PrizeList from "../components/PrizeList";
 import GiveawayList from "../components/GiveawayList";
@@ -33,6 +34,15 @@ export default function Profile({ session, onAuth, onBecome }: { session: Sessio
   const [blockedOpen, setBlockedOpen] = useState(false);
   const [blocked, setBlocked] = useState<BlockedDuelist[] | null>(null);
   const [blockedBusy, setBlockedBusy] = useState(false);
+
+  // Sound-effects preference (persisted in lib/sound).
+  const [sfxOn, setSfxOn] = useState(true);
+  useEffect(() => { initSound().then(() => setSfxOn(!isSfxMuted())); }, []);
+  function toggleSfx(on: boolean) {
+    setSfxOn(on);
+    setSfxMuted(!on);
+    if (on) playSfx("unlock"); // let them hear it come on
+  }
 
   useEffect(() => {
     let alive = true;
@@ -173,6 +183,24 @@ export default function Profile({ session, onAuth, onBecome }: { session: Sessio
       {session && comp ? <ChallengeList competitorId={comp.id} /> : null}
       {/* Open sponsor giveaways (renders only when there are any). */}
       {session && comp ? <GiveawayList competitorId={comp.id} /> : null}
+
+      {/* Preferences */}
+      <RowLabel>Preferences</RowLabel>
+      <View style={{ backgroundColor: neutrals.surface, borderRadius: 12, borderWidth: 1, borderColor: neutrals.border, overflow: "hidden" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 13, gap: 12 }}>
+          <Text style={{ fontSize: 16 }}>🔊</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: neutrals.text, fontSize: 15, fontWeight: "700" }}>Sound effects</Text>
+            <Text style={{ color: neutrals.muted2, fontSize: 11, marginTop: 1 }}>Cues on unlock, vote, and verdict</Text>
+          </View>
+          <Switch
+            value={sfxOn}
+            onValueChange={toggleSfx}
+            trackColor={{ false: neutrals.surface2, true: duelHues.gold.shadow }}
+            thumbColor={sfxOn ? duelHues.gold.hi : neutrals.muted2}
+          />
+        </View>
+      </View>
 
       {/* Safety & contact */}
       <RowLabel>Safety &amp; contact</RowLabel>

@@ -12,6 +12,7 @@
     "@nmao/design-tokens": "file:../packages/design-tokens",
     "@supabase/supabase-js": "^2.109.0",
     "expo": "~57.0.15",
+    "expo-audio": "~57.0.5",
     "expo-dev-client": "~57.0.22",
     "expo-font": "~57.0.4",
     "expo-haptics": "~57.0.1",
