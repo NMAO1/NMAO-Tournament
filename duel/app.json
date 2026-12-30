@@ -39,7 +39,8 @@
         {
           "photosPermission": "Dueliverse needs access to your videos so you can upload your duel entry."
         }
-      ]
+      ],
+      "expo-font"
     ],
     "owner": "nmao3",
     "extra": {

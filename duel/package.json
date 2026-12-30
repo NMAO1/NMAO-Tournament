@@ -8,11 +8,12 @@
     "ios": "expo run:ios"
   },
   "dependencies": {
-    "@expo/vector-icons": "^15.1.1",
+    "@expo/vector-icons": "^15.0.2",
     "@nmao/design-tokens": "file:../packages/design-tokens",
     "@supabase/supabase-js": "^2.109.0",
     "expo": "~57.0.15",
     "expo-dev-client": "~57.0.22",
+    "expo-font": "~57.0.4",
     "expo-haptics": "~57.0.1",
     "expo-image-picker": "~57.0.12",
     "expo-linear-gradient": "~57.0.1",
