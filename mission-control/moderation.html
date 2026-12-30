@@ -53,10 +53,18 @@
 
 <div id="app" class="wrap" style="display:none">
   <div style="display:flex;align-items:center;justify-content:space-between">
-    <div><h1>Duel Moderation <span class="hint" tabindex="0" role="note" aria-label="Reported duel videos land here. Uphold removes the video AND suspends the competitor who posted it; Dismiss clears the report and returns the duel to voting." data-tip="Reported duel videos land here. Uphold removes the video AND suspends the competitor who posted it; Dismiss clears the report and returns the duel to voting.">?</span></h1><p class="sub">Reported duels awaiting review. Uphold = disqualify (no-contest); Dismiss = back to voting.</p></div>
+    <div><h1>Duel Moderation <span class="hint" tabindex="0" role="note" aria-label="Reported duel videos land here. Uphold removes the video AND suspends the competitor who posted it; Dismiss clears the report and returns the duel to voting." data-tip="Reported duel videos land here. Uphold removes the video AND suspends the competitor who posted it; Dismiss clears the report and returns the duel to voting.">?</span></h1><p class="sub">Reported duels awaiting review. Uphold = disqualify (no-contest); Dismiss = back to voting; Dismiss + penalize = also strike false reporters.</p></div>
     <div class="acts"><button class="btn ghost" id="refreshBtn">Refresh</button><button class="btn ghost" id="signoutBtn">Sign out</button></div>
   </div>
+
+  <!-- B · SLA band: aim is to action every report within 24h -->
+  <div id="sla" class="card" style="display:flex;gap:22px;flex-wrap:wrap;align-items:center"></div>
+
+  <h2 style="font-size:16px;margin:18px 0 8px">Review queue</h2>
   <div id="list"></div>
+
+  <h2 style="font-size:16px;margin:26px 0 8px">Appeals <span class="hint" tabindex="0" role="note" aria-label="Duelists whose content was removed can appeal. Approve restores the duel; Reject keeps it removed. Both notify the duelist." data-tip="Duelists whose content was removed can appeal. Approve restores the duel; Reject keeps it removed. Both notify the duelist.">?</span></h2>
+  <div id="appeals"></div>
 </div>
 
 <script type="module">
@@ -74,32 +82,50 @@ async function ef(action, body) {
   return res.json();
 }
 
+function renderSla(s) {
+  if (!s) { $('sla').style.display = 'none'; return; }
+  $('sla').style.display = 'flex';
+  const hrs = Math.floor((s.oldest_open_age_seconds || 0) / 3600);
+  const over = s.overdue_count || 0;
+  const overColor = over > 0 ? 'var(--red)' : 'var(--green)';
+  $('sla').innerHTML =
+    `<div><div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">Open</div><div style="font-size:22px;font-weight:800">${s.open_duels||0}</div></div>`
+  + `<div><div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">Oldest open report</div><div style="font-size:22px;font-weight:800">${hrs}h</div></div>`
+  + `<div><div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">Overdue (&gt;${s.sla_hours||24}h)</div><div style="font-size:22px;font-weight:800;color:${overColor}">${over}</div></div>`
+  + `<div class="muted" style="font-size:12px;flex:1;min-width:160px;text-align:right">Target: action every report within ${s.sla_hours||24}h.</div>`;
+}
+
 function render(duels) {
   if (!duels.length) { $('list').innerHTML = '<p class="muted">Nothing flagged right now. 🎉</p>'; return; }
   $('list').innerHTML = duels.map((d) => `
-    <div class="card" data-id="${d.duel_id}">
+    <div class="card" data-id="${d.duel_id}"${d.overdue ? ' style="border-color:rgba(229,97,90,.5)"' : ''}>
       <div class="duel-hd">
         <div class="names">${esc(d.challenger)} <span class="muted">vs</span> ${esc(d.opponent)}</div>
         <div class="acts">
+          ${typeof d.oldest_report_age_hours === 'number' ? `<span class="pill" style="${d.overdue?'background:rgba(229,97,90,.16);color:var(--red)':''}">${d.overdue?'⏰ ':''}${d.oldest_report_age_hours}h old</span>` : ''}
           ${d.wrong_password_count ? `<span class="pill">${d.wrong_password_count} password flag${d.wrong_password_count>1?'s':''}</span>` : ''}
           <button class="btn red" data-act="uphold">Disqualify · no-contest</button>
           <button class="btn green" data-act="dismiss">Dismiss</button>
+          <button class="btn ghost" data-act="restore_penalize" title="Dismiss and strike the reporters (false-report ladder: 3→7d, 5→30d, 8→perm)">Dismiss + penalize</button>
         </div>
       </div>
       <div class="vids">
         ${d.challenger_video ? `<a href="#" data-vid="${esc(d.challenger_video)}">▶ ${esc(d.challenger)}'s video</a>` : ''}
         ${d.opponent_video ? `<a href="#" data-vid="${esc(d.opponent_video)}">▶ ${esc(d.opponent)}'s video</a>` : ''}
       </div>
-      ${d.reports.map((r) => `<div class="rep"><b>${esc(r.reporter)}</b> reported <b>${esc(r.reason)}</b>${r.target && r.target!=='other' ? ` · ${esc(r.target)}` : ''}</div>`).join('')}
+      ${d.reports.map((r) => `<div class="rep"><b>${esc(r.reporter)}</b>${r.reporter_strikes ? ` <span class="pill" style="background:rgba(229,97,90,.14);color:var(--red)">${r.reporter_strikes} strike${r.reporter_strikes>1?'s':''}</span>` : ''} reported <b>${esc(r.reason)}</b>${r.target && r.target!=='other' ? ` · ${esc(r.target)}` : ''}</div>`).join('')}
     </div>`).join('');
   $('list').querySelectorAll('.card').forEach((card) => {
     const id = card.dataset.id;
     card.querySelectorAll('[data-act]').forEach((b) => {
       b.onclick = async () => {
-        if (b.dataset.act === 'uphold' && !confirm('Disqualify this duel as NO-CONTEST? Videos are removed and no ratings change.')) return;
+        const act = b.dataset.act;
+        if (act === 'uphold' && !confirm('Disqualify this duel as NO-CONTEST? Videos are removed, the duelist is notified, and they may appeal.')) return;
+        if (act === 'restore_penalize' && !confirm('Dismiss these reports AND add a false-report strike to each reporter? Repeated strikes suspend their ability to report.')) return;
         b.disabled = true;
-        const j = await ef(b.dataset.act, { duel_id: id });
-        if (j.ok) card.remove(); else { alert(j.error || 'Failed'); b.disabled = false; }
+        const j = await ef(act, { duel_id: id });
+        if (j.ok) { card.remove(); if (act === 'restore_penalize' && j.penalized) toast(`${j.penalized} reporter(s) penalized.`); }
+        else { alert(j.error || 'Failed'); b.disabled = false; }
         if (!$('list').children.length) load();
       };
     });
@@ -111,11 +137,52 @@ function render(duels) {
   });
 }
 
+function toast(m) { const el = document.createElement('div'); el.textContent = m;
+  el.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#16203a;border:1px solid var(--line);color:var(--ink);padding:10px 16px;border-radius:10px;z-index:99;box-shadow:0 8px 28px rgba(0,0,0,.5)';
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+
+function renderAppeals(appeals) {
+  if (!appeals.length) { $('appeals').innerHTML = '<p class="muted">No pending appeals.</p>'; return; }
+  $('appeals').innerHTML = appeals.map((a) => `
+    <div class="card" data-appeal="${a.appeal_id}">
+      <div class="duel-hd">
+        <div class="names">${esc(a.appellant)} <span class="muted" style="font-weight:400;font-size:13px">appealed a ${esc(a.duel_moderation||'')} duel</span></div>
+        <div class="acts">
+          <button class="btn green" data-ap="accept">Approve · restore</button>
+          <button class="btn red" data-ap="reject">Reject</button>
+        </div>
+      </div>
+      ${a.note ? `<div class="rep">"${esc(a.note)}"</div>` : '<div class="rep muted">No note provided.</div>'}
+    </div>`).join('');
+  $('appeals').querySelectorAll('.card').forEach((card) => {
+    const id = card.dataset.appeal;
+    card.querySelectorAll('[data-ap]').forEach((b) => {
+      b.onclick = async () => {
+        const accept = b.dataset.ap === 'accept';
+        const note = prompt(accept ? 'Optional note to the duelist (approval):' : 'Optional note to the duelist (rejection):') || '';
+        b.disabled = true;
+        const j = await ef('resolve_appeal', { appeal_id: id, accept, note });
+        if (j.ok) { card.remove(); toast(accept ? 'Appeal approved — duel restored.' : 'Appeal rejected.'); if (!$('appeals').children.length) loadAppeals(); load(); }
+        else { alert(j.error || 'Failed'); b.disabled = false; }
+      };
+    });
+  });
+}
+
+async function loadAppeals() {
+  $('appeals').innerHTML = '<p class="muted">Loading…</p>';
+  const j = await ef('appeals');
+  if (!j.ok) { $('appeals').innerHTML = `<p class="muted">${esc(j.error || 'Failed to load')}</p>`; return; }
+  renderAppeals(j.appeals || []);
+}
+
 async function load() {
   $('list').innerHTML = '<p class="muted">Loading…</p>';
   const j = await ef('list');
   if (!j.ok) { $('list').innerHTML = `<p class="muted">${esc(j.error || 'Failed to load')}</p>`; return; }
+  renderSla(j.sla);
   render(j.duels || []);
+  loadAppeals();
 }
 
 async function boot() {
