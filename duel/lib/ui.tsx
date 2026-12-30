@@ -169,3 +169,73 @@ export function Shimmer({ children, style }: { children: ReactNode; style?: Styl
 export function SkelBlock({ style }: { style?: StyleProp<ViewStyle> }) {
   return <View style={[{ backgroundColor: neutrals.surface2, borderRadius: 6 }, style]} />;
 }
+
+function fmtLeft(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  if (d >= 1) return `${d}d ${h}h`;
+  if (h >= 1) return `${h}h ${m}m`;
+  if (m >= 1) return `${m}m ${sec}s`;
+  return `${sec}s`;
+}
+
+/**
+ * Live "voting closes in …" pill — broadcast urgency on a duel. Ticks every
+ * second in the final hour (and shows m:ss), every 30s before that. Goes crimson
+ * with a pulsing dot under an hour; reads "Voting closed" past the deadline.
+ * No-ops (renders nothing) when `to` is absent.
+ */
+export function Countdown({ to, style }: { to?: string | null; style?: StyleProp<ViewStyle> }) {
+  const target = to ? new Date(to).getTime() : 0;
+  const [now, setNow] = useState(() => Date.now());
+  const pulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!target) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      setNow(Date.now());
+      const left = target - Date.now();
+      if (left <= 0) return;                       // settle: stop ticking
+      timer = setTimeout(tick, left < 3_600_000 ? 1000 : 30_000);
+    };
+    tick();
+    return () => clearTimeout(timer);
+  }, [target]);
+
+  const left = target ? target - now : 0;
+  const urgent = left > 0 && left < 3_600_000;
+
+  useEffect(() => {
+    if (!urgent) { pulse.setValue(0); return; }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [urgent, pulse]);
+
+  if (!target) return null;
+  const closed = left <= 0;
+  const accent = urgent ? duelHues.crimson.hi : neutrals.muted;
+  const dotOpacity = urgent ? pulse.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }) : 1;
+
+  return (
+    <View
+      style={[
+        { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6, paddingVertical: 4, paddingHorizontal: 9, borderRadius: 999, backgroundColor: "rgba(0,0,0,0.35)", borderWidth: 1, borderColor: urgent ? "rgba(224,58,74,0.5)" : neutrals.border },
+        style,
+      ]}
+    >
+      {!closed ? (
+        <Animated.View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: accent, opacity: dotOpacity }} />
+      ) : null}
+      <Text style={{ color: closed ? neutrals.muted2 : accent, fontSize: 11, fontWeight: "800", letterSpacing: 0.3 }}>
+        {closed ? "Voting closed" : `Closes in ${fmtLeft(left)}`}
+      </Text>
+    </View>
+  );
+}

@@ -16,6 +16,7 @@ import Auth from "./screens/Auth";
 import Onboard from "./screens/Onboard";
 import Eula from "./screens/Eula";
 import Reveal from "./screens/Reveal";
+import Verdicts from "./screens/Verdicts";
 import type { DuelVerdict } from "./lib/reveal";
 
 const EULA_KEY = "duel_eula_accepted_v1";
@@ -46,8 +47,13 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [onboardOpen, setOnboardOpen] = useState(false);
   // The duel Reveal is a modal (not a tab): opened with a live duelId OR a
-  // preloaded verdict (the signed-out demo preview). See screens/Reveal.
-  const [reveal, setReveal] = useState<{ duelId?: string; verdict?: DuelVerdict } | null>(null);
+  // preloaded verdict (the signed-out demo preview). youCalledIt adds the voter's
+  // personal line when the reveal is reached from their own settled verdict.
+  const [reveal, setReveal] = useState<{ duelId?: string; verdict?: DuelVerdict; youCalledIt?: boolean | null } | null>(null);
+  // "Your Verdicts" modal (the payoff loop) + a tick that nudges the Arena to
+  // refresh its verdicts banner once the modal has marked results seen.
+  const [verdictsOpen, setVerdictsOpen] = useState(false);
+  const [verdictsTick, setVerdictsTick] = useState(0);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
@@ -97,7 +103,7 @@ export default function App() {
       {/* Body */}
       <View style={{ flex: 1 }}>
         {!ready ? null
-          : tab === "arena" ? <Arena session={session} onAuth={() => setAuthOpen(true)} onReveal={(r) => setReveal(r)} />
+          : tab === "arena" ? <Arena session={session} onAuth={() => setAuthOpen(true)} onReveal={(r) => setReveal(r)} onOpenVerdicts={() => setVerdictsOpen(true)} refreshKey={verdictsTick} />
           : tab === "myduels" ? <MyDuels session={session} onAuth={() => setAuthOpen(true)} />
           : tab === "team" ? <Team session={session} onAuth={() => setAuthOpen(true)} />
           : tab === "merch" ? <Merch session={session} onAuth={() => setAuthOpen(true)} />
@@ -114,9 +120,19 @@ export default function App() {
         <Onboard onClose={() => setOnboardOpen(false)} onJoinTeam={() => { setOnboardOpen(false); setTab("team"); }} />
       </Modal>
 
+      {/* "Your Verdicts" — the payoff loop (signed-in voters). A verdict tap opens
+          the full Reveal ceremony; closing it nudges the Arena banner to refresh. */}
+      <Modal visible={verdictsOpen && !!session} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { setVerdictsOpen(false); setVerdictsTick((t) => t + 1); }}>
+        <Verdicts
+          session={session}
+          onOpen={({ duelId, calledIt }) => { setVerdictsOpen(false); setVerdictsTick((t) => t + 1); setReveal({ duelId, youCalledIt: calledIt }); }}
+          onClose={() => { setVerdictsOpen(false); setVerdictsTick((t) => t + 1); }}
+        />
+      </Modal>
+
       {/* The duel Reveal ceremony (modal; live duelId or a preloaded demo verdict) */}
       <Modal visible={!!reveal} animationType="fade" presentationStyle="fullScreen" onRequestClose={() => setReveal(null)}>
-        {reveal ? <Reveal duelId={reveal.duelId} verdict={reveal.verdict} onClose={() => setReveal(null)} /> : null}
+        {reveal ? <Reveal duelId={reveal.duelId} verdict={reveal.verdict} youCalledIt={reveal.youCalledIt} onClose={() => setReveal(null)} /> : null}
       </Modal>
 
       {/* Tab bar */}

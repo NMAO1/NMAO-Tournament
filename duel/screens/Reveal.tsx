@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator, ScrollView, Animated } from "react-native";
-import { Image, Linking } from "react-native";
+import { Image, Linking, Share } from "react-native";
 import * as Haptics from "expo-haptics";
 import { neutrals, duelHues, status } from "@nmao/design-tokens";
 import { Metal, Spectrum, displayFont, glowStyle, AnimatedCount } from "../lib/ui";
@@ -27,7 +27,11 @@ const OPPONENT_HUE = duelHues.azure;
 // `verdict` may be supplied directly (the signed-out demo preview, mockReveal) —
 // then the ceremony renders offline with no RPC. Otherwise `duelId` drives the
 // live duel_reveal fetch.
-export default function Reveal({ duelId, verdict: preloaded, onClose }: { duelId?: string; verdict?: DuelVerdict; onClose: () => void }) {
+// Where a shared verdict points. Kept generic (the apex landing) until a public
+// per-duel web page exists — a 404'd deep link in a share does more harm than good.
+const SHARE_URL = "https://nmao.us";
+
+export default function Reveal({ duelId, verdict: preloaded, youCalledIt, onClose }: { duelId?: string; verdict?: DuelVerdict; youCalledIt?: boolean | null; onClose: () => void }) {
   const [verdict, setVerdict] = useState<DuelVerdict | null>(preloaded ?? null);
   const [failed, setFailed] = useState(false);
 
@@ -70,10 +74,10 @@ export default function Reveal({ duelId, verdict: preloaded, onClose }: { duelId
     );
   }
 
-  return <Verdict verdict={verdict} onClose={onClose} demo={!!preloaded} />;
+  return <Verdict verdict={verdict} onClose={onClose} demo={!!preloaded} youCalledIt={youCalledIt} />;
 }
 
-function Verdict({ verdict: v, onClose, demo }: { verdict: DuelVerdict; onClose: () => void; demo?: boolean }) {
+function Verdict({ verdict: v, onClose, demo, youCalledIt }: { verdict: DuelVerdict; onClose: () => void; demo?: boolean; youCalledIt?: boolean | null }) {
   const draw = v.result === "draw" || v.result === "no_contest";
   const winnerSide: RevealSide | null =
     draw ? null
@@ -106,6 +110,15 @@ function Verdict({ verdict: v, onClose, demo }: { verdict: DuelVerdict; onClose:
 
   const total = Math.max(1, v.challengerVotes + v.opponentVotes);
   const challengerPct = Math.round((v.challengerVotes / total) * 100);
+
+  async function shareVerdict() {
+    const hi = Math.max(v.challengerVotes, v.opponentVotes);
+    const lo = Math.min(v.challengerVotes, v.opponentVotes);
+    const line = winnerSide
+      ? `⚔️ The crowd has ruled: ${winnerSide.firstName || winnerSide.name} takes the duel ${hi}–${lo} on Dueliverse.`
+      : `⚔️ Deadlock — the crowd split ${v.challengerVotes}–${v.opponentVotes} on Dueliverse.`;
+    try { await Share.share({ message: `${line}\n\nWatch & vote, free: ${SHARE_URL}` }); } catch { /* dismissed */ }
+  }
 
   return (
     <Shell onClose={onClose}>
@@ -152,6 +165,15 @@ function Verdict({ verdict: v, onClose, demo }: { verdict: DuelVerdict; onClose:
           )}
         </View>
 
+        {/* The voter's own call — only when this reveal was reached from their verdict */}
+        {revealed && youCalledIt != null ? (
+          <Animated.View style={{ opacity: pop, marginTop: 2, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, borderWidth: 1, borderColor: youCalledIt ? status.success : neutrals.border, backgroundColor: (youCalledIt ? status.success : neutrals.muted2) + "1A" }}>
+            <Text style={{ color: youCalledIt ? status.success : neutrals.muted, fontSize: 13, fontWeight: "800" }}>
+              {youCalledIt ? "✓ You called it" : "You picked the other side"}
+            </Text>
+          </Animated.View>
+        ) : null}
+
         {/* The tally, revealed — a split bar + counts (only after the beat) */}
         {revealed ? (
           <View style={{ alignSelf: "stretch", marginTop: 8 }}>
@@ -175,7 +197,8 @@ function Verdict({ verdict: v, onClose, demo }: { verdict: DuelVerdict; onClose:
 
         {revealed && sponsor ? <SponsorEndCard sponsor={sponsor} /> : null}
 
-        <View style={{ alignSelf: "stretch", marginTop: 26 }}>
+        <View style={{ alignSelf: "stretch", marginTop: 26, gap: 10 }}>
+          {!demo ? <Outline label="⇪ Share this verdict" onPress={shareVerdict} /> : null}
           <Solid label="Done" onPress={onClose} full />
         </View>
       </ScrollView>
@@ -359,6 +382,16 @@ function Shell({ children, onClose }: { children: ReactNode; onClose: () => void
 
 function Center({ children }: { children: ReactNode }) {
   return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 26 }}>{children}</View>;
+}
+
+// Ghost/outline button — a quieter sibling to Solid (e.g. Share next to Done).
+function Outline({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <TouchableOpacity onPress={onPress} activeOpacity={0.85} accessibilityRole="button"
+      style={{ alignSelf: "stretch", borderRadius: 12, paddingVertical: 14, alignItems: "center", borderWidth: 1, borderColor: duelHues.gold.shadow, backgroundColor: duelHues.gold.shadow + "1A" }}>
+      <Text style={{ color: duelHues.gold.hi, fontWeight: "800", fontSize: 15 }}>{label}</Text>
+    </TouchableOpacity>
+  );
 }
 
 function Solid({ label, onPress, full }: { label: string; onPress: () => void; full?: boolean }) {

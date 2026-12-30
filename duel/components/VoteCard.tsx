@@ -5,7 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { neutrals, duelHues, status, type DuelHue } from "@nmao/design-tokens";
 import { reportDuelAsVoter, blockDuelistAsVoter, playbackUrls, type QueueDuel, type Choice, type ReportReason } from "../lib/duel";
-import { Metal, MetalSeam, displayFont, glowStyle, AnimatedCount } from "../lib/ui";
+import { Metal, MetalSeam, displayFont, glowStyle, AnimatedCount, Countdown } from "../lib/ui";
 import type { SponsorFrame } from "../lib/frames";
 
 // =====================================================================
@@ -234,9 +234,12 @@ export default function VoteCard({
           <Text style={{ color: duelHues.crimson.hi, fontWeight: "900", fontSize: 11, letterSpacing: 1.5 }}>LIVE</Text>
           <Text style={{ color: neutrals.muted, fontSize: 11, letterSpacing: 1 }}>{duel.duel_type?.toUpperCase() || "DUEL"}</Text>
         </View>
-        <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4 }}>
-          <AnimatedCount key={duel.duel_id} value={duel.vote_count} style={{ color: duelHues.gold.hi, fontWeight: "900", fontSize: 16, fontFamily: displayFont }} />
-          <Text style={{ color: neutrals.muted2, fontSize: 10, letterSpacing: 0.5 }}>{duel.vote_count === 1 ? "VOTE" : "VOTES"}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          {duel.closes_vote_at ? <Countdown to={duel.closes_vote_at} /> : null}
+          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4 }}>
+            <AnimatedCount key={duel.duel_id} value={duel.vote_count} style={{ color: duelHues.gold.hi, fontWeight: "900", fontSize: 16, fontFamily: displayFont }} />
+            <Text style={{ color: neutrals.muted2, fontSize: 10, letterSpacing: 0.5 }}>{duel.vote_count === 1 ? "VOTE" : "VOTES"}</Text>
+          </View>
         </View>
       </View>
 

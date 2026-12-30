@@ -15,6 +15,8 @@ export type QueueDuel = {
   // so the mock/teaser feed and un-enriched callers stay valid.
   challengerFrame?: SponsorFrame | null;
   opponentFrame?: SponsorFrame | null;
+  // When voting closes (live-urgency countdown). Spectator queue only; optional.
+  closes_vote_at?: string | null;
 };
 export type Choice = "challenger" | "opponent";
 
@@ -145,6 +147,37 @@ export async function myDuelVoterStats(): Promise<VoterStats | null> {
     accuracy: j.accuracy === null || j.accuracy === undefined ? null : n(j.accuracy),
     isCompetitor: !!j.is_competitor,
   };
+}
+
+// ---- the voter's settled verdicts (my_duel_settled_votes) ----
+// The payoff half of the vote loop: duels this voter voted on that have since
+// settled, newest first, with their pick, the winner, and whether they called it.
+// Voter-keyed — works for pure spectators. Read-only; authenticated-only.
+export type SettledVote = {
+  duelId: string;
+  duelType: string;
+  myChoice: Choice;
+  winnerSide: Choice | null;      // null = no_contest / draw
+  calledIt: boolean | null;       // null when there is no winner
+  settledAt: string;              // ISO; closes_vote_at (fallback created_at)
+  voteCount: number;
+  challengerId: string; challengerName: string; challengerSchool: string;
+  opponentId: string;  opponentName: string;  opponentSchool: string;
+};
+export async function myDuelSettledVotes(limit = 30): Promise<SettledVote[]> {
+  const { data, error } = await supabase.rpc("my_duel_settled_votes", { p_limit: limit });
+  if (error || !data) { if (error) console.warn("myDuelSettledVotes", error.message); return []; }
+  return (data as Record<string, unknown>[]).map((r) => ({
+    duelId: String(r.duel_id),
+    duelType: String(r.duel_type ?? ""),
+    myChoice: (r.my_choice as Choice) ?? "challenger",
+    winnerSide: (r.winner_side as Choice | null) ?? null,
+    calledIt: r.called_it === null || r.called_it === undefined ? null : !!r.called_it,
+    settledAt: String(r.settled_at),
+    voteCount: Number(r.vote_count) || 0,
+    challengerId: String(r.challenger_id), challengerName: String(r.challenger_name ?? "Challenger"), challengerSchool: String(r.challenger_school ?? ""),
+    opponentId: String(r.opponent_id), opponentName: String(r.opponent_name ?? "Opponent"), opponentSchool: String(r.opponent_school ?? ""),
+  }));
 }
 
 // ---- signed playback URLs for a duel's two clips (private entry-videos bucket) ----
