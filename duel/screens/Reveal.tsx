@@ -93,20 +93,16 @@ function Verdict({ verdict: v, onClose, demo }: { verdict: DuelVerdict; onClose:
   const [title, setTitle] = useState<TitleSponsor | null>(null);
   useEffect(() => { if (demo) return; let a = true; if (v.type) titleSponsorEvent(v.type).then((t) => { if (a) setTitle(t); }).catch(() => {}); return () => { a = false; }; }, [v.type, demo]);
   const pop = useRef(new Animated.Value(0)).current;
-  const glow = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const t = setTimeout(() => {
       setRevealed(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); // the crown drops
       Animated.spring(pop, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
-      if (winnerSide) Animated.spring(glow, { toValue: 1, friction: 6, tension: 55, useNativeDriver: true }).start();
     }, 850);
     return () => clearTimeout(t);
-  }, [pop, glow, winnerSide]);
+  }, [pop]);
 
   const scale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
-  const glowScale = glow.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1.7] });
-  const glowOp = glow.interpolate({ inputRange: [0, 1], outputRange: [0, 0.45] });
 
   const total = Math.max(1, v.challengerVotes + v.opponentVotes);
   const challengerPct = Math.round((v.challengerVotes / total) * 100);
@@ -138,12 +134,6 @@ function Verdict({ verdict: v, onClose, demo }: { verdict: DuelVerdict; onClose:
             </Text>
           ) : (
             <View style={{ alignItems: "center", justifyContent: "center" }}>
-              {winnerSide ? (
-                <Animated.View
-                  pointerEvents="none"
-                  style={{ position: "absolute", width: 110, height: 110, borderRadius: 55, backgroundColor: duelHues.gold.base, opacity: glowOp, transform: [{ scale: glowScale }] }}
-                />
-              ) : null}
               <Animated.Text style={{ fontSize: 40, opacity: pop, transform: [{ scale }] }}>
                 {winnerSide ? "👑" : "⚔️"}
               </Animated.Text>
