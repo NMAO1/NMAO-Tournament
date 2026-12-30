@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, SafeAreaView, Modal } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import * as SecureStore from "expo-secure-store";
 import type { Session } from "@supabase/supabase-js";
@@ -26,12 +27,13 @@ const EULA_KEY = "duel_eula_accepted_v1";
 // ---------------------------------------------------------------------------
 type Tab = "arena" | "myduels" | "team" | "merch" | "profile";
 
-const TABS: { key: Tab; label: string; title: string; icon: string; tint: DuelHue }[] = [
-  { key: "arena", label: "Arena", title: "The Arena", icon: "⚔️", tint: "crimson" },
-  { key: "myduels", label: "My Duels", title: "My Duels", icon: "🥋", tint: "azure" },
-  { key: "team", label: "Team", title: "My Team", icon: "🛡️", tint: "azure" },
-  { key: "merch", label: "Merch", title: "Merch", icon: "🛍️", tint: "gold" },
-  { key: "profile", label: "Profile", title: "Profile", icon: "👤", tint: "gold" },
+type IonName = keyof typeof Ionicons.glyphMap;
+const TABS: { key: Tab; label: string; title: string; icon: IonName; iconOff: IonName; tint: DuelHue }[] = [
+  { key: "arena", label: "Arena", title: "The Arena", icon: "flame", iconOff: "flame-outline", tint: "crimson" },
+  { key: "myduels", label: "My Duels", title: "My Duels", icon: "videocam", iconOff: "videocam-outline", tint: "azure" },
+  { key: "team", label: "Team", title: "My Team", icon: "shield", iconOff: "shield-outline", tint: "azure" },
+  { key: "merch", label: "Merch", title: "Merch", icon: "bag-handle", iconOff: "bag-handle-outline", tint: "gold" },
+  { key: "profile", label: "Profile", title: "Profile", icon: "person-circle", iconOff: "person-circle-outline", tint: "gold" },
 ];
 
 export default function App() {
@@ -115,7 +117,7 @@ export default function App() {
           return (
             <TouchableOpacity key={t.key} onPress={() => setTab(t.key)} activeOpacity={0.8} style={{ flex: 1, alignItems: "center", gap: 3, paddingTop: 2 }}>
               {on ? <MetalSeam hue={t.tint} height={3} style={[{ position: "absolute", top: -10, left: "30%", right: "30%", borderRadius: 3 }, glowStyle(duelHues[t.tint].base, 8, 0.7)]} /> : null}
-              <Text style={{ fontSize: 20, opacity: on ? 1 : 0.45, transform: [{ scale: on ? 1.12 : 1 }] }}>{t.icon}</Text>
+              <Ionicons name={on ? t.icon : t.iconOff} size={22} color={on ? tint : neutrals.muted2} style={on ? glowStyle(duelHues[t.tint].base, 7, 0.6) : undefined} />
               <Text style={{ fontSize: 10, fontWeight: on ? "800" : "500", color: on ? tint : neutrals.muted2 }}>{t.label}</Text>
             </TouchableOpacity>
           );
