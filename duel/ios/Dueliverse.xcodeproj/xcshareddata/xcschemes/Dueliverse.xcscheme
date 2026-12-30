@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-               BuildableName = "NMAODuel.app"
-               BlueprintName = "NMAODuel"
-               ReferencedContainer = "container:NMAODuel.xcodeproj">
+               BuildableName = "Dueliverse.app"
+               BlueprintName = "Dueliverse"
+               ReferencedContainer = "container:Dueliverse.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "00E356ED1AD99517003FC87E"
-               BuildableName = "NMAODuelTests.xctest"
-               BlueprintName = "NMAODuelTests"
-               ReferencedContainer = "container:NMAODuel.xcodeproj">
+               BuildableName = "DueliverseTests.xctest"
+               BlueprintName = "DueliverseTests"
+               ReferencedContainer = "container:Dueliverse.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -55,9 +55,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "NMAODuel.app"
-            BlueprintName = "NMAODuel"
-            ReferencedContainer = "container:NMAODuel.xcodeproj">
+            BuildableName = "Dueliverse.app"
+            BlueprintName = "Dueliverse"
+            ReferencedContainer = "container:Dueliverse.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -72,9 +72,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "NMAODuel.app"
-            BlueprintName = "NMAODuel"
-            ReferencedContainer = "container:NMAODuel.xcodeproj">
+            BuildableName = "Dueliverse.app"
+            BlueprintName = "Dueliverse"
+            ReferencedContainer = "container:Dueliverse.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>
