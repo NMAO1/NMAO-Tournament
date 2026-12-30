@@ -6,7 +6,7 @@ import { neutrals, duelHues, status } from "@nmao/design-tokens";
 import { Metal, Spectrum, displayFont, glowStyle, AnimatedCount } from "../lib/ui";
 import { playSfx } from "../lib/sound";
 import { duelReveal, type DuelVerdict, type RevealSide } from "../lib/reveal";
-import { revealSponsor, type RevealSponsor } from "../lib/sponsor";
+import { revealSponsorOrHouse, type RevealSponsor } from "../lib/sponsor";
 import { titleSponsorEvent, type TitleSponsor } from "../lib/titles";
 
 // ============================================================
@@ -93,7 +93,7 @@ function Verdict({ verdict: v, onClose, demo, youCalledIt }: { verdict: DuelVerd
   // End-card sponsor (reveal_sponsor) — the reveal's bookend placement.
   // Skipped in the demo preview so the ceremony stays fully offline.
   const [sponsor, setSponsor] = useState<RevealSponsor | null>(null);
-  useEffect(() => { if (demo) return; let a = true; revealSponsor().then((s) => { if (a) setSponsor(s); }).catch(() => {}); return () => { a = false; }; }, [demo]);
+  useEffect(() => { if (demo) return; let a = true; revealSponsorOrHouse().then((s) => { if (a) setSponsor(s); }).catch(() => {}); return () => { a = false; }; }, [demo]);
   // Title sponsor for this event ("<Event>, presented by ___").
   const [title, setTitle] = useState<TitleSponsor | null>(null);
   useEffect(() => { if (demo) return; let a = true; if (v.type) titleSponsorEvent(v.type).then((t) => { if (a) setTitle(t); }).catch(() => {}); return () => { a = false; }; }, [v.type, demo]);
@@ -212,6 +212,22 @@ function Verdict({ verdict: v, onClose, demo, youCalledIt }: { verdict: DuelVerd
 // Brand color drives the accent; "Shop" links out (no in-app checkout, v1).
 function SponsorEndCard({ sponsor }: { sponsor: RevealSponsor }) {
   const accent = sponsor.color || duelHues.gold.base;
+  // House card (no paid sponsor): a non-commercial Dueliverse brand bookend so
+  // the slot never reads as empty/unsold — no offer, no Shop, no outbound link.
+  if (sponsor.isHouse) {
+    return (
+      <View style={{ alignSelf: "stretch", marginTop: 26, borderRadius: 16, borderWidth: 1, borderColor: accent + "40", backgroundColor: neutrals.surface, padding: 18, alignItems: "center", gap: 10 }}>
+        <Text style={{ color: neutrals.muted2, fontSize: 9, letterSpacing: 2, textTransform: "uppercase" }}>Presented by</Text>
+        <View style={{ width: 60, height: 60, borderRadius: 14, backgroundColor: accent + "1A", borderWidth: 1, borderColor: accent + "66", alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ fontSize: 26 }}>⚔️</Text>
+        </View>
+        <Text style={{ color: neutrals.text, fontWeight: "900", fontSize: 19, fontFamily: displayFont, letterSpacing: 0.5 }}>Dueliverse</Text>
+        {sponsor.message ? (
+          <Text style={{ color: neutrals.muted, fontSize: 12.5, textAlign: "center", lineHeight: 18, maxWidth: 270 }}>{sponsor.message}</Text>
+        ) : null}
+      </View>
+    );
+  }
   return (
     <View style={{ alignSelf: "stretch", marginTop: 26, borderRadius: 16, borderWidth: 1, borderColor: accent + "55", backgroundColor: neutrals.surface, padding: 16, alignItems: "center", gap: 8 }}>
       <Text style={{ color: neutrals.muted2, fontSize: 9, letterSpacing: 2, textTransform: "uppercase" }}>Presented by</Text>

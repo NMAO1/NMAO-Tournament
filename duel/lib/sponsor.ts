@@ -152,7 +152,34 @@ export type RevealSponsor = {
   message: string | null;
   offer: string | null;
   storeUrl: string | null;
+  isHouse?: boolean;   // true = Dueliverse house card (fallback fill, non-commercial)
 };
+
+// House card — the Dueliverse-branded fill shown in a sponsor slot when no paid
+// sponsor is assigned, so a placement never reads as blank/unsold. Deliberately
+// non-commercial for a crowd with minors: a celebratory brand bookend, no price,
+// no "Shop", no outbound link. Vertical-agnostic ([[duel-build-blueprint]]).
+export const HOUSE_REVEAL: RevealSponsor = {
+  name: "Dueliverse",
+  logoUrl: null,
+  tagline: null,
+  color: "#E6B93F",
+  message: "Free to compete. Powered by fans and the sponsors who keep the Arena open.",
+  offer: null,
+  storeUrl: null,
+  isHouse: true,
+};
+
+// Reveal end-card, never empty: the paid sponsor if one is assigned, else the
+// Dueliverse house card. Resolves only after the fetch settles (no house→paid
+// flash). Fails safe to the house card on any error.
+export async function revealSponsorOrHouse(viewer?: string | null): Promise<RevealSponsor> {
+  try {
+    return (await revealSponsor(viewer)) ?? HOUSE_REVEAL;
+  } catch {
+    return HOUSE_REVEAL;
+  }
+}
 
 export async function revealSponsor(viewer?: string | null): Promise<RevealSponsor | null> {
   const { data, error } = await supabase.rpc("reveal_sponsor", { p_viewer: viewer ?? null });
