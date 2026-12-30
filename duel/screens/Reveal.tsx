@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ActivityIndicator, ScrollView, Animated }
 import { Image, Linking } from "react-native";
 import * as Haptics from "expo-haptics";
 import { neutrals, duelHues, status } from "@nmao/design-tokens";
-import { Metal, Spectrum, displayFont, glowStyle } from "../lib/ui";
+import { Metal, Spectrum, displayFont, glowStyle, AnimatedCount } from "../lib/ui";
 import { duelReveal, type DuelVerdict, type RevealSide } from "../lib/reveal";
 import { revealSponsor, type RevealSponsor } from "../lib/sponsor";
 import { titleSponsorEvent, type TitleSponsor } from "../lib/titles";
@@ -163,9 +163,10 @@ function Verdict({ verdict: v, onClose, demo }: { verdict: DuelVerdict; onClose:
               <TallySide name={v.challenger.firstName || v.challenger.name} votes={v.challengerVotes} pct={challengerPct} hue={CHALLENGER_HUE} align="left" />
               <TallySide name={v.opponent.firstName || v.opponent.name} votes={v.opponentVotes} pct={100 - challengerPct} hue={OPPONENT_HUE} align="right" />
             </View>
-            <Text style={{ color: neutrals.muted, fontSize: 12, textAlign: "center", marginTop: 14 }}>
-              <Text style={{ color: neutrals.text, fontWeight: "800" }}>{v.totalVotes}</Text> {v.totalVotes === 1 ? "vote" : "votes"} cast by the crowd
-            </Text>
+            <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "baseline", marginTop: 14 }}>
+              <AnimatedCount value={v.totalVotes} style={{ color: neutrals.text, fontWeight: "800", fontSize: 12 }} />
+              <Text style={{ color: neutrals.muted, fontSize: 12 }}> {v.totalVotes === 1 ? "vote" : "votes"} cast by the crowd</Text>
+            </View>
 
             {/* Rating movement — per side, winner's climb highlighted */}
             <RatingBlock challenger={v.challenger} opponent={v.opponent} />
@@ -285,9 +286,10 @@ function TallySide({ name, votes, pct, hue, align }: { name: string; votes: numb
   return (
     <View style={{ alignItems: align === "left" ? "flex-start" : "flex-end", maxWidth: "48%" }}>
       <Text style={{ color: hue.hi, fontSize: 13, fontWeight: "800" }} numberOfLines={1}>{name}</Text>
-      <Text style={{ color: neutrals.text, fontSize: 15, fontWeight: "900" }}>
-        {votes} <Text style={{ color: neutrals.muted2, fontSize: 11, fontWeight: "700" }}>· {pct}%</Text>
-      </Text>
+      <View style={{ flexDirection: "row", alignItems: "baseline" }}>
+        <AnimatedCount value={votes} style={{ color: neutrals.text, fontSize: 15, fontWeight: "900" }} />
+        <Text style={{ color: neutrals.muted2, fontSize: 11, fontWeight: "700" }}> · {pct}%</Text>
+      </View>
     </View>
   );
 }

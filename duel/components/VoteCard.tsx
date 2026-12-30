@@ -5,7 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { neutrals, duelHues, status, type DuelHue } from "@nmao/design-tokens";
 import { reportDuelAsVoter, blockDuelistAsVoter, playbackUrls, type QueueDuel, type Choice, type ReportReason } from "../lib/duel";
-import { Metal, MetalSeam, displayFont, glowStyle } from "../lib/ui";
+import { Metal, MetalSeam, displayFont, glowStyle, AnimatedCount } from "../lib/ui";
 import type { SponsorFrame } from "../lib/frames";
 
 // =====================================================================
@@ -235,7 +235,7 @@ export default function VoteCard({
           <Text style={{ color: neutrals.muted, fontSize: 11, letterSpacing: 1 }}>{duel.duel_type?.toUpperCase() || "DUEL"}</Text>
         </View>
         <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4 }}>
-          <Text style={{ color: duelHues.gold.hi, fontWeight: "900", fontSize: 16, fontFamily: displayFont }}>{duel.vote_count}</Text>
+          <AnimatedCount key={duel.duel_id} value={duel.vote_count} style={{ color: duelHues.gold.hi, fontWeight: "900", fontSize: 16, fontFamily: displayFont }} />
           <Text style={{ color: neutrals.muted2, fontSize: 10, letterSpacing: 0.5 }}>{duel.vote_count === 1 ? "VOTE" : "VOTES"}</Text>
         </View>
       </View>

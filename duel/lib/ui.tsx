@@ -1,5 +1,5 @@
-import { ReactNode } from "react";
-import { Text, Platform, TouchableOpacity, type ViewStyle, type TextStyle, type StyleProp } from "react-native";
+import { ReactNode, useEffect, useRef, useState } from "react";
+import { Text, Platform, TouchableOpacity, Animated, Easing, type ViewStyle, type TextStyle, type StyleProp } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { duelMetalStops, spectrumStops, duelHues, type DuelHue } from "@nmao/design-tokens";
 
@@ -92,4 +92,43 @@ export function MetalButton({
 /** Thin metal hairline (dividers, name-plate underlines, seams). */
 export function MetalSeam({ hue = "gold", height = 2, style }: { hue?: DuelHue; height?: number; style?: StyleProp<ViewStyle> }) {
   return <Metal hue={hue} horizontal style={[{ height, borderRadius: height }, style]} />;
+}
+
+/**
+ * A scoreboard-style count-up: the number rolls from a start value to `value`
+ * with an eased decel, the way a live tally spins up on a broadcast. On mount it
+ * counts up from `from` (default 0); when `value` later changes it animates from
+ * the previous value, so a +1 reads as a tick. Pair with a per-item `key` (e.g.
+ * the duel id) to replay the spin-up each time the subject changes.
+ */
+export function AnimatedCount({
+  value, from = 0, duration = 900, style,
+}: {
+  value: number;
+  from?: number;
+  duration?: number;
+  style?: StyleProp<TextStyle>;
+}) {
+  const anim = useRef(new Animated.Value(from)).current;
+  const prev = useRef<number | null>(null);
+  const [display, setDisplay] = useState(from);
+
+  useEffect(() => {
+    const id = anim.addListener(({ value: v }) => setDisplay(Math.round(v)));
+    return () => anim.removeListener(id);
+  }, [anim]);
+
+  useEffect(() => {
+    const start = prev.current ?? from;          // first run → `from`; later → prior value
+    anim.setValue(start);
+    Animated.timing(anim, {
+      toValue: value,
+      duration,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,                     // JS listener reads the value
+    }).start();
+    prev.current = value;
+  }, [value, from, duration, anim]);
+
+  return <Animated.Text style={style}>{display.toLocaleString()}</Animated.Text>;
 }
