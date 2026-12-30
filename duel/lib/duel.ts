@@ -92,6 +92,14 @@ export async function reportDuelAsVoter(
   return error ? { ok: false, error: error.message } : { ok: true };
 }
 
+// Block a duelist (as the signed-in spectator). Voter-keyed personal filter:
+// their duels stop appearing in this viewer's Arena feed. No moderation effect,
+// no notification. Apple 1.2 / Play UGC "block abusive users" leg.
+export async function blockDuelistAsVoter(blockedCompetitorId: string): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await supabase.rpc("block_duelist_as_voter", { p_blocked: blockedCompetitorId });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
 // ---- signed playback URLs for a duel's two clips (private entry-videos bucket) ----
 // Mirrors the Compete app: the get-playback-url EF signs the challenger/opponent
 // paths for the ring. Returns nulls for mock/un-uploaded duels (→ placeholder).

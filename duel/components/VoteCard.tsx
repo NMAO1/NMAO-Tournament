@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, Animated, Easing, Image, Alert } from "react-native";
 import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video";
 import { neutrals, duelHues, status } from "@nmao/design-tokens";
-import { reportDuelAsVoter, playbackUrls, type QueueDuel, type Choice, type ReportReason } from "../lib/duel";
+import { reportDuelAsVoter, blockDuelistAsVoter, playbackUrls, type QueueDuel, type Choice, type ReportReason } from "../lib/duel";
 import type { SponsorFrame } from "../lib/frames";
 
 // =====================================================================
@@ -166,6 +166,29 @@ export default function VoteCard({
     );
   }
 
+  function openBlock() {
+    if (!duel) return;
+    const targets: { label: string; id: string }[] = [
+      { label: duel.challenger_name, id: duel.challenger_id },
+      { label: duel.opponent_name, id: duel.opponent_id },
+    ];
+    Alert.alert("Block a duelist", "Their duels won't appear in your Arena again. This is just for you — they aren't notified.", [
+      ...targets.map((t) => ({
+        text: t.label,
+        onPress: async () => {
+          const res = await blockDuelistAsVoter(t.id);
+          if (res.ok) {
+            Alert.alert("Blocked", `You won't see ${t.label}'s duels anymore.`);
+            setIndex((i) => i + 1); // skip past this duel now
+          } else {
+            Alert.alert("Couldn't block", res.error || "Please try again in a moment.");
+          }
+        },
+      })),
+      { text: "Cancel", style: "cancel" as const },
+    ]);
+  }
+
   const remaining = Math.max(0, Math.ceil(watchSeconds - elapsed));
   const barWidth = progress.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
 
@@ -269,9 +292,14 @@ export default function VoteCard({
           >
             {phase === "voted" ? "VOTE LOCKED IN" : "✦ VOTE UNLOCKED ✦"}
           </Text>
-          <TouchableOpacity onPress={openReport} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-            <Text style={{ color: neutrals.muted2, fontSize: 11 }}>⚑ Report a problem</Text>
-          </TouchableOpacity>
+          <View style={{ flexDirection: "row", gap: 18 }}>
+            <TouchableOpacity onPress={openReport} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Text style={{ color: neutrals.muted2, fontSize: 11 }}>⚑ Report a problem</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={openBlock} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Text style={{ color: neutrals.muted2, fontSize: 11 }}>🚫 Block a duelist</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       )}
 
