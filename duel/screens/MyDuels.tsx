@@ -10,6 +10,7 @@ import {
 import { uploadDuelVideo } from "../lib/upload";
 import { duelGateState } from "../lib/gates";
 import { myCompetitors } from "../lib/teams";
+import { MetalButton } from "../lib/ui";
 import Reveal from "./Reveal";
 
 const EXPORT_PRESET = ImagePicker.VideoExportPreset.H264_1920x1080;
@@ -131,9 +132,7 @@ export default function MyDuels({ session, onAuth }: { session: Session | null; 
 
   return (
     <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
-      <TouchableOpacity onPress={enterDuel} style={{ backgroundColor: duelHues.crimson.base, borderRadius: 12, padding: 16, alignItems: "center" }}>
-        <Text style={{ color: "#fff", fontWeight: "900", fontSize: 15 }}>⚔️  Enter a duel</Text>
-      </TouchableOpacity>
+      <MetalButton label="⚔️  Enter a duel" hue="crimson" onPress={enterDuel} textStyle={{ color: "#fff", fontSize: 16 }} />
       {session && !canDuel ? (
         <Text style={{ color: neutrals.muted2, fontSize: 11, textAlign: "center" }}>
           Dueling needs consent first (a parent/guardian for minors). You can watch & vote now.

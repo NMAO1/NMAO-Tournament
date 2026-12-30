@@ -3,8 +3,9 @@ import { View, Text, TouchableOpacity, SafeAreaView, Modal } from "react-native"
 import { StatusBar } from "expo-status-bar";
 import * as SecureStore from "expo-secure-store";
 import type { Session } from "@supabase/supabase-js";
-import { neutrals, duelHues } from "@nmao/design-tokens";
+import { neutrals, duelHues, type DuelHue } from "@nmao/design-tokens";
 import { supabase } from "./lib/supabase";
+import { MetalSeam, displayFont, glowStyle } from "./lib/ui";
 import Arena from "./screens/Arena";
 import MyDuels from "./screens/MyDuels";
 import Team from "./screens/Team";
@@ -25,12 +26,12 @@ const EULA_KEY = "duel_eula_accepted_v1";
 // ---------------------------------------------------------------------------
 type Tab = "arena" | "myduels" | "team" | "merch" | "profile";
 
-const TABS: { key: Tab; label: string; title: string; icon: string; hue: string }[] = [
-  { key: "arena", label: "Arena", title: "The Arena", icon: "⚔️", hue: duelHues.crimson.hi },
-  { key: "myduels", label: "My Duels", title: "My Duels", icon: "🥋", hue: duelHues.azure.hi },
-  { key: "team", label: "Team", title: "My Team", icon: "🛡️", hue: duelHues.azure.hi },
-  { key: "merch", label: "Merch", title: "Merch", icon: "🛍️", hue: duelHues.gold.hi },
-  { key: "profile", label: "Profile", title: "Profile", icon: "👤", hue: neutrals.text },
+const TABS: { key: Tab; label: string; title: string; icon: string; tint: DuelHue }[] = [
+  { key: "arena", label: "Arena", title: "The Arena", icon: "⚔️", tint: "crimson" },
+  { key: "myduels", label: "My Duels", title: "My Duels", icon: "🥋", tint: "azure" },
+  { key: "team", label: "Team", title: "My Team", icon: "🛡️", tint: "azure" },
+  { key: "merch", label: "Merch", title: "Merch", icon: "🛍️", tint: "gold" },
+  { key: "profile", label: "Profile", title: "Profile", icon: "👤", tint: "gold" },
 ];
 
 export default function App() {
@@ -78,8 +79,12 @@ export default function App() {
       <StatusBar style="light" />
       {/* Header */}
       <View style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: neutrals.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Text style={{ color: active.hue, fontWeight: "900", fontSize: 18, letterSpacing: 1 }}>{active.title}</Text>
-        <Text style={{ color: duelHues.gold.base, fontWeight: "900", fontSize: 13, letterSpacing: 2 }}>DUELIVERSE</Text>
+        <Text style={{ color: neutrals.text, fontFamily: displayFont, fontWeight: "700", fontSize: 21, letterSpacing: 0.3 }}>{active.title}</Text>
+        {/* Stamped gold wordmark */}
+        <View style={{ alignItems: "center", gap: 3 }}>
+          <Text style={{ color: duelHues.gold.hi, fontFamily: displayFont, fontWeight: "700", fontSize: 14, letterSpacing: 3 }}>DUELIVERSE</Text>
+          <MetalSeam hue="gold" height={2} style={{ width: 92 }} />
+        </View>
       </View>
 
       {/* Body */}
@@ -103,13 +108,15 @@ export default function App() {
       </Modal>
 
       {/* Tab bar */}
-      <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: neutrals.border, backgroundColor: neutrals.surface, paddingBottom: 18, paddingTop: 8 }}>
+      <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: neutrals.border, backgroundColor: neutrals.surface, paddingBottom: 18, paddingTop: 10 }}>
         {TABS.map((t) => {
           const on = t.key === tab;
+          const tint = duelHues[t.tint].hi;
           return (
-            <TouchableOpacity key={t.key} onPress={() => setTab(t.key)} style={{ flex: 1, alignItems: "center", gap: 3 }}>
-              <Text style={{ fontSize: 20, opacity: on ? 1 : 0.5 }}>{t.icon}</Text>
-              <Text style={{ fontSize: 10, fontWeight: on ? "800" : "500", color: on ? t.hue : neutrals.muted2 }}>{t.label}</Text>
+            <TouchableOpacity key={t.key} onPress={() => setTab(t.key)} activeOpacity={0.8} style={{ flex: 1, alignItems: "center", gap: 3, paddingTop: 2 }}>
+              {on ? <MetalSeam hue={t.tint} height={3} style={[{ position: "absolute", top: -10, left: "30%", right: "30%", borderRadius: 3 }, glowStyle(duelHues[t.tint].base, 8, 0.7)]} /> : null}
+              <Text style={{ fontSize: 20, opacity: on ? 1 : 0.45, transform: [{ scale: on ? 1.12 : 1 }] }}>{t.icon}</Text>
+              <Text style={{ fontSize: 10, fontWeight: on ? "800" : "500", color: on ? tint : neutrals.muted2 }}>{t.label}</Text>
             </TouchableOpacity>
           );
         })}

@@ -1,0 +1,95 @@
+import { ReactNode } from "react";
+import { Text, Platform, TouchableOpacity, type ViewStyle, type TextStyle, type StyleProp } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { duelMetalStops, spectrumStops, duelHues, type DuelHue } from "@nmao/design-tokens";
+
+// expo-linear-gradient wants a 2+ color tuple, not string[].
+type GradientColors = readonly [string, string, ...string[]];
+
+// =====================================================================
+// Dueliverse rendering layer — spends the "metallic + vibrant" tokens that
+// the app previously left on the table (flat base fills + system sans). Every
+// hero surface should read as lit metal, not painted. Georgia is the token's
+// ceremonial serif (font.display); RN needs a single family, so we map it.
+// =====================================================================
+
+/** Ceremonial display face (font.display). Swap for a bundled face later. */
+export const displayFont = Platform.select({ ios: "Georgia", android: "serif", default: "serif" }) as string;
+
+function hexToRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** Same-hue glow BENEATH metal so it reads as lit. RN port of tokens.glow(). */
+export function glowStyle(baseHex: string, radius = 18, opacity = 0.55): ViewStyle {
+  const [r, g, b] = hexToRgb(baseHex);
+  return {
+    shadowColor: `rgb(${r}, ${g}, ${b})`,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: opacity,
+    shadowRadius: radius,
+    elevation: Math.round(radius / 2), // Android fallback (monochrome glow)
+  };
+}
+
+const DIAG = { start: { x: 0, y: 0 }, end: { x: 1, y: 1 } };
+const HORIZ = { start: { x: 0, y: 0.5 }, end: { x: 1, y: 0.5 } };
+
+/** A metal gradient surface for a duel hue (crimson/azure/gold). */
+export function Metal({
+  hue, colors, style, children, horizontal = false,
+}: {
+  hue?: DuelHue;
+  colors?: readonly string[];
+  style?: StyleProp<ViewStyle>;
+  children?: ReactNode;
+  horizontal?: boolean;
+}) {
+  const stops = (colors ?? duelMetalStops(hue ?? "gold")) as GradientColors;
+  return (
+    <LinearGradient colors={stops} {...(horizontal ? HORIZ : DIAG)} style={style}>
+      {children}
+    </LinearGradient>
+  );
+}
+
+/** The signature 5-color spectrum (reveal energy, key seams). */
+export function Spectrum({ style, children, horizontal = true }: { style?: StyleProp<ViewStyle>; children?: ReactNode; horizontal?: boolean }) {
+  return (
+    <LinearGradient colors={spectrumStops as unknown as GradientColors} {...(horizontal ? HORIZ : DIAG)} style={style}>
+      {children}
+    </LinearGradient>
+  );
+}
+
+/** A lit metal button — gradient fill + hue glow + ceremonial label. */
+export function MetalButton({
+  label, onPress, hue = "gold", disabled, style, textStyle,
+}: {
+  label: string;
+  onPress?: () => void;
+  hue?: DuelHue;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
+}) {
+  const base = duelHues[hue].base;
+  return (
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPress={onPress}
+      disabled={disabled}
+      style={[{ borderRadius: 14, opacity: disabled ? 0.5 : 1 }, !disabled && glowStyle(base, 16, 0.5), style]}
+    >
+      <Metal hue={hue} style={{ borderRadius: 14, paddingVertical: 15, paddingHorizontal: 20, alignItems: "center", justifyContent: "center" }}>
+        <Text style={[{ color: hue === "gold" ? "#2A1E00" : "#fff", fontWeight: "900", fontSize: 15, letterSpacing: 0.5 }, textStyle]}>{label}</Text>
+      </Metal>
+    </TouchableOpacity>
+  );
+}
+
+/** Thin metal hairline (dividers, name-plate underlines, seams). */
+export function MetalSeam({ hue = "gold", height = 2, style }: { hue?: DuelHue; height?: number; style?: StyleProp<ViewStyle> }) {
+  return <Metal hue={hue} horizontal style={[{ height, borderRadius: height }, style]} />;
+}

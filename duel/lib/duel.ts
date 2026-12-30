@@ -28,7 +28,12 @@ export async function voteQueue(competitorId: string, search = "", limit = 20): 
 }
 
 // Spectator vote feed — open duels for a signed-in VOTER (no competitor needed).
-// Videos are NULL for now (COPPA: minor clips gated on consent + storage policy).
+// The queue row's video fields are null; VoteCard fetches signed clip URLs per
+// duel via playbackUrls()/get-playback-url and plays them (expo-video). The EF
+// gates on status∈{voting,complete,no_contest} + moderation_status='ok' only —
+// it has NO age/consent check, so COPPA for minor footage rests on the upstream
+// duel→voting transition enforcing duel_public_display consent before a minor's
+// duel ever reaches 'voting'. ⚠️ confirm that gate before public launch.
 export async function spectatorQueue(search = "", limit = 20): Promise<QueueDuel[]> {
   const { data, error } = await supabase.rpc("duel_spectator_queue", {
     p_limit: limit, p_search: search || null,

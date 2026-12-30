@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator, ScrollView, Animated } from "react-native";
 import { Image, Linking } from "react-native";
+import * as Haptics from "expo-haptics";
 import { neutrals, duelHues, status } from "@nmao/design-tokens";
+import { Metal, Spectrum, displayFont, glowStyle } from "../lib/ui";
 import { duelReveal, type DuelVerdict, type RevealSide } from "../lib/reveal";
 import { revealSponsor, type RevealSponsor } from "../lib/sponsor";
 import { titleSponsorEvent, type TitleSponsor } from "../lib/titles";
@@ -90,6 +92,7 @@ function Verdict({ verdict: v, onClose }: { verdict: DuelVerdict; onClose: () =>
   useEffect(() => {
     const t = setTimeout(() => {
       setRevealed(true);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); // the crown drops
       Animated.spring(pop, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
       if (winnerSide) Animated.spring(glow, { toValue: 1, friction: 6, tension: 55, useNativeDriver: true }).start();
     }, 850);
@@ -118,7 +121,7 @@ function Verdict({ verdict: v, onClose }: { verdict: DuelVerdict; onClose: () =>
         {/* Face-off — the two competitors, crowd colors, VS between them */}
         <View style={{ flexDirection: "row", alignItems: "flex-start", marginTop: 20, alignSelf: "stretch" }}>
           <Competitor side={v.challenger} hue={CHALLENGER_HUE} crowned={winnerSide === v.challenger && revealed} />
-          <Text style={{ color: neutrals.muted2, fontWeight: "900", fontStyle: "italic", fontSize: 26, marginTop: 24, marginHorizontal: 6 }}>VS</Text>
+          <Text style={{ color: duelHues.gold.hi, fontFamily: displayFont, fontWeight: "700", fontSize: 26, marginTop: 22, marginHorizontal: 6 }}>VS</Text>
           <Competitor side={v.opponent} hue={OPPONENT_HUE} crowned={winnerSide === v.opponent && revealed} />
         </View>
 
@@ -140,10 +143,13 @@ function Verdict({ verdict: v, onClose }: { verdict: DuelVerdict; onClose: () =>
                 {winnerSide ? "👑" : "⚔️"}
               </Animated.Text>
               <Animated.View style={{ alignItems: "center", opacity: pop }}>
-                <Text style={{ color: neutrals.text, fontSize: 23, fontWeight: "900", marginTop: 8, textAlign: "center" }}>
+                <Text style={{ color: winnerSide ? duelHues.gold.hi : neutrals.text, fontFamily: displayFont, fontSize: 30, fontWeight: "700", marginTop: 8, textAlign: "center" }}>
                   {winnerSide ? `${winnerSide.firstName || winnerSide.name} wins` : "Deadlock"}
                 </Text>
-                <Text style={{ color: duelHues.gold.hi, fontSize: 13, fontStyle: "italic", textAlign: "center", marginTop: 6, maxWidth: 280, lineHeight: 19 }}>
+                <Animated.View style={{ marginTop: 10, opacity: pop, transform: [{ scaleX: pop }] }}>
+                  <Spectrum style={{ width: 190, height: 3, borderRadius: 3 }} />
+                </Animated.View>
+                <Text style={{ color: duelHues.gold.hi, fontSize: 13, fontStyle: "italic", textAlign: "center", marginTop: 10, maxWidth: 280, lineHeight: 19 }}>
                   {winnerSide ? "The people have spoken." : "Too close to call — a rivalry worth settling."}
                 </Text>
               </Animated.View>
@@ -271,8 +277,11 @@ function SplitBar({ challengerPct }: { challengerPct: number }) {
   }, [fill]);
   const width = fill.interpolate({ inputRange: [0, 1], outputRange: ["50%", `${challengerPct}%`] });
   return (
-    <View style={{ height: 24, borderRadius: 8, backgroundColor: OPPONENT_HUE.shadow + "44", overflow: "hidden", flexDirection: "row", borderWidth: 1, borderColor: neutrals.border }}>
-      <Animated.View style={{ width, backgroundColor: CHALLENGER_HUE.base }} />
+    <View style={{ height: 24, borderRadius: 8, overflow: "hidden", flexDirection: "row", borderWidth: 1, borderColor: neutrals.border }}>
+      <Metal hue="azure" horizontal style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      <Animated.View style={{ width, overflow: "hidden" }}>
+        <Metal hue="crimson" horizontal style={{ flex: 1 }} />
+      </Animated.View>
     </View>
   );
 }
@@ -358,8 +367,10 @@ function Center({ children }: { children: ReactNode }) {
 function Solid({ label, onPress, full }: { label: string; onPress: () => void; full?: boolean }) {
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.85} accessibilityRole="button"
-      style={{ alignSelf: full ? "stretch" : "center", minWidth: full ? undefined : 120, borderRadius: 12, paddingVertical: 14, paddingHorizontal: 22, alignItems: "center", backgroundColor: duelHues.gold.base }}>
-      <Text style={{ color: "#141210", fontWeight: "800", fontSize: 15 }}>{label}</Text>
+      style={[{ alignSelf: full ? "stretch" : "center", minWidth: full ? undefined : 120, borderRadius: 12, overflow: "hidden" }, glowStyle(duelHues.gold.base, 14, 0.45)]}>
+      <Metal hue="gold" style={{ paddingVertical: 14, paddingHorizontal: 22, alignItems: "center" }}>
+        <Text style={{ color: "#2A1E00", fontWeight: "900", fontSize: 15 }}>{label}</Text>
+      </Metal>
     </TouchableOpacity>
   );
 }
