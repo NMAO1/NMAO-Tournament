@@ -70,6 +70,17 @@ export async function requestDuel(competitorId: string, eventCode: string): Prom
   return data ? { ok: true, duelId: data as string } : { ok: true, queued: true };
 }
 
+// Video-FIRST entry (video-required-to-enter): the clip is uploaded first, then
+// passed here. Resolves the 3-arg request_duel overload. On a match the returned
+// duelId is already in 'voting' (or 'withheld_consent' for a gated minor) — no
+// separate upload step. queued=true means waiting for an opponent (clip held on
+// the queue entry).
+export async function requestDuelWithVideo(competitorId: string, eventCode: string, videoPath: string): Promise<{ ok: boolean; duelId?: string; queued?: boolean; error?: string }> {
+  const { data, error } = await supabase.rpc("request_duel", { p_competitor_id: competitorId, p_event: eventCode, p_video_url: videoPath });
+  if (error) return { ok: false, error: error.message };
+  return data ? { ok: true, duelId: data as string } : { ok: true, queued: true };
+}
+
 export type DuelResult = { duel_id: string; result: string; rating_after: number | null; created_at: string };
 export async function myDuelResults(competitorId: string, limit = 20): Promise<DuelResult[]> {
   const { data, error } = await supabase.rpc("my_duel_results", { p_competitor_id: competitorId, p_limit: limit });

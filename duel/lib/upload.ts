@@ -17,9 +17,7 @@ const extFor = (v: PickedVideo): string => {
 const ctypeFor = (ext: string): string =>
   ext === "mov" ? "video/quicktime" : ext === "webm" ? "video/webm" : "video/mp4";
 
-export async function uploadDuelVideo(competitorId: string, duelId: string, v: PickedVideo): Promise<string> {
-  const ext = extFor(v);
-  const path = `${competitorId}/duel-${duelId}_${Date.now()}.${ext}`;
+async function putEntryVideo(path: string, v: PickedVideo, ext: string): Promise<string> {
   const buf = await (await fetch(v.uri)).arrayBuffer();
   const { error } = await supabase.storage.from("entry-videos").upload(path, buf, {
     contentType: ctypeFor(ext),
@@ -27,4 +25,18 @@ export async function uploadDuelVideo(competitorId: string, duelId: string, v: P
   });
   if (error) throw new Error(error.message);
   return path;
+}
+
+export async function uploadDuelVideo(competitorId: string, duelId: string, v: PickedVideo): Promise<string> {
+  const ext = extFor(v);
+  return putEntryVideo(`${competitorId}/duel-${duelId}_${Date.now()}.${ext}`, v, ext);
+}
+
+// Video-first entry: upload the clip BEFORE a duel exists (video-required-to-enter
+// flow). Stored under the competitor's own folder (same bucket + storage RLS);
+// request_duel's 3-arg overload records this PATH on the queue entry and then on
+// the created duel's challenger/opponent_video, which get-playback-url later signs.
+export async function uploadDuelEntryVideo(competitorId: string, v: PickedVideo): Promise<string> {
+  const ext = extFor(v);
+  return putEntryVideo(`${competitorId}/entry-${Date.now()}.${ext}`, v, ext);
 }

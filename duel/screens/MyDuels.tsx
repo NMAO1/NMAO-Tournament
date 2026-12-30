@@ -4,10 +4,10 @@ import * as ImagePicker from "expo-image-picker";
 import type { Session } from "@supabase/supabase-js";
 import { neutrals, duelHues, status as statusColors } from "@nmao/design-tokens";
 import {
-  myDuelResults, currentDuelPassword, duelEvents, requestDuel, respondToDuel,
+  myDuelResults, currentDuelPassword, duelEvents, requestDuelWithVideo, respondToDuel,
   submitDuelVideo, myActiveDuels, type DuelResult, type DuelEvent, type ActiveDuel,
 } from "../lib/duel";
-import { uploadDuelVideo } from "../lib/upload";
+import { uploadDuelVideo, uploadDuelEntryVideo } from "../lib/upload";
 import { duelGateState } from "../lib/gates";
 import { myCompetitors } from "../lib/teams";
 import { MetalButton } from "../lib/ui";
@@ -56,8 +56,11 @@ export default function MyDuels({ session, onAuth }: { session: Session | null; 
     return () => { alive = false; };
   }, [session, refresh]);
 
+  // Video-FIRST entry: pick an event, film/upload the clip, THEN enter. You can't
+  // be matched without a video, so there's no post-match upload and no no-show.
   function enterDuel() {
     if (!competitorId) { onAuth(); return; }
+    if (busy) return;
     if (!canDuel) {
       Alert.alert(
         "Consent needed to duel",
@@ -66,20 +69,51 @@ export default function MyDuels({ session, onAuth }: { session: Session | null; 
       return;
     }
     if (!events.length) { Alert.alert("No events", "Duel events aren't available right now — try again soon."); return; }
-    Alert.alert("Choose your event", "You'll be matched with a waiting opponent, or queued until one joins.", [
-      ...events.map((e) => ({
-        text: e.name,
-        onPress: async () => {
-          const res = await requestDuel(competitorId, e.code);
-          if (!res.ok) { Alert.alert("Couldn't enter", res.error || "Try again."); return; }
-          Alert.alert(res.queued ? "You're in the queue" : "Matched!", res.queued
-            ? "We'll match you when an opponent joins. Check back here."
-            : "You've been matched — see your active duels below to continue.");
-          await refresh(competitorId);
-        },
-      })),
-      { text: "Cancel", style: "cancel" as const },
-    ]);
+    Alert.alert(
+      "Choose your event",
+      "You'll film your entry next — then we match you with a waiting opponent (or hold your spot until one joins).",
+      [
+        ...events.map((e) => ({ text: e.name, onPress: () => enterWithVideo(e.code) })),
+        { text: "Cancel", style: "cancel" as const },
+      ],
+    );
+  }
+
+  async function enterWithVideo(eventCode: string) {
+    if (!competitorId || busy) return;
+    const go = await new Promise<boolean>((resolve) => {
+      Alert.alert(
+        "Film your entry",
+        `Say this week's password out loud on camera${pw ? ` — "${pw}"` : ""}, then your form. One unedited take. You're matched the moment you enter — a wrong or missing password can be reported and disqualified.`,
+        [
+          { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+          { text: "Choose video", onPress: () => resolve(true) },
+        ],
+      );
+    });
+    if (!go) return;
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) { Alert.alert("Permission needed", "Allow video library access to enter a duel."); return; }
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["videos"], videoExportPreset: EXPORT_PRESET, videoMaxDuration: 150, quality: 1 });
+    if (res.canceled || !res.assets?.length) return;
+    const a = res.assets[0];
+    setBusy("entering");
+    try {
+      const path = await uploadDuelEntryVideo(competitorId, { uri: a.uri, mimeType: a.mimeType, fileName: a.fileName });
+      const r = await requestDuelWithVideo(competitorId, eventCode, path);
+      if (!r.ok) throw new Error(r.error || "Couldn't enter");
+      Alert.alert(
+        r.queued ? "You're in the queue" : "Matched — you're live!",
+        r.queued
+          ? "Your video's in. We'll match you when an opponent enters, and voting opens automatically."
+          : "You've been matched and voting is open — the crowd is deciding now. Watch for the result.",
+      );
+      await refresh(competitorId);
+    } catch (e) {
+      Alert.alert("Couldn't enter", (e as Error).message || "Please try again.");
+    } finally {
+      setBusy(null);
+    }
   }
 
   function respond(duelId: string, accept: boolean) {
@@ -133,7 +167,7 @@ export default function MyDuels({ session, onAuth }: { session: Session | null; 
 
   return (
     <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
-      <MetalButton label="⚔️  Enter a duel" hue="crimson" onPress={enterDuel} textStyle={{ color: "#fff", fontSize: 16 }} />
+      <MetalButton label={busy === "entering" ? "Entering…" : "⚔️  Enter a duel"} hue="crimson" onPress={enterDuel} textStyle={{ color: "#fff", fontSize: 16 }} />
       {session && !canDuel ? (
         <Text style={{ color: neutrals.muted2, fontSize: 11, textAlign: "center" }}>
           Dueling needs consent first (a parent/guardian for minors). You can watch & vote now.
