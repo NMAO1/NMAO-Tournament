@@ -207,6 +207,15 @@ Deno.serve(async (req) => {
       granted.push("dueling");
     }
 
+    // Granting public-display consent may unstick a duel that was parked at
+    // 'withheld_consent' waiting on this child. Promote any now-clear parked duels
+    // immediately (a pg_cron sweep is the safety net). Best-effort — never fail the
+    // consent on a release hiccup.
+    if (grantPublic) {
+      const { error: relErr } = await svc.rpc("release_withheld_consent_duels", { p_competitor_id: r.competitor_id });
+      if (relErr) console.error("release_withheld_consent_duels", relErr);
+    }
+
     // ---- burn the token (single-use) ----
     await svc.from("consent_requests").update({
       status: "completed", method, reference, completed_at: now,
